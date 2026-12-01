@@ -325,6 +325,221 @@ html{scroll-behavior:smooth}
 }
 .cab h2,.capitao h2,#antes h2{color:var(--roxo)}
 .teste__caixa{background:rgba(42,11,66,.92)!important}
+
+/* ---------- NOVAS SECÇÕES ---------- */
+/* vídeo + números reais */
+.remada{background:var(--pedra);overflow:hidden}
+.remada .max{display:grid;grid-template-columns:1.1fr .9fr;gap:72px;align-items:center}
+.remada h2{font-size:clamp(40px,5vw,72px);color:var(--roxo);margin-bottom:22px;max-width:11ch}
+.remada__txt>p{font-size:19px;max-width:480px;color:var(--tinta);margin-bottom:40px}
+.numeros{display:grid;grid-template-columns:repeat(3,auto);gap:34px;justify-content:start}
+.numeros a{text-decoration:none;display:flex;flex-direction:column;gap:6px}
+.numeros b{font-family:"Bricolage Grotesque";font-size:clamp(40px,4vw,56px);font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--roxo)}
+.numeros span{font-size:14px;color:var(--tinta-2);max-width:15ch}
+.numeros .estrelas{display:inline-flex;gap:2px;color:var(--laranja);font-size:15px;letter-spacing:0}
+.numeros a:hover span{color:var(--roxo);text-decoration:underline}
+.celular{justify-self:center;position:relative;width:min(330px,78vw);aspect-ratio:9/19;border-radius:52px;padding:12px;background:#140A1C;box-shadow:0 50px 90px -30px rgba(42,11,66,.55),inset 0 0 0 2px #2c1d38;transform:rotate(3deg)}
+.celular::before{content:"";position:absolute;z-index:2;top:22px;left:50%;width:96px;height:26px;margin-left:-48px;border-radius:20px;background:#140A1C}
+.celular video{width:100%;height:100%;object-fit:cover;border-radius:40px;display:block;background:#2a2a2a}
+.celular__selo{position:absolute;z-index:3;left:-38px;bottom:70px;transform:rotate(-3deg);display:flex;align-items:center;gap:10px;padding:12px 16px 12px 12px;border-radius:18px;background:#fff;box-shadow:0 18px 40px -12px rgba(42,11,66,.35);font-size:14px;font-weight:600;color:var(--tinta);text-decoration:none}
+.celular__selo img{width:40px;height:40px;border-radius:50%;object-fit:contain;padding:5px;background:var(--pedra)}
+.celular__selo small{display:block;font-weight:500;color:var(--tinta-2);font-size:12px}
+/* empresas e grupos */
+.empresas{background:var(--roxo-fundo);color:#fff;overflow:hidden}
+.empresas .max{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+.empresas__foto{margin:0;border-radius:28px;overflow:hidden;aspect-ratio:4/5;position:relative}
+.empresas__foto img{width:100%;height:100%;object-fit:cover;display:block}
+.empresas__foto figcaption{position:absolute;left:18px;bottom:18px;padding:8px 14px;border-radius:999px;background:rgba(14,12,23,.45);backdrop-filter:blur(10px);font-size:13px;color:rgba(255,255,255,.92)}
+.empresas h2{font-size:clamp(40px,5vw,72px);margin-bottom:22px;max-width:12ch}
+.empresas__txt>p{font-size:19px;color:rgba(255,255,255,.82);max-width:470px;margin-bottom:34px}
+.fatos{list-style:none;display:grid;gap:0;margin-bottom:38px;border-top:1px solid rgba(255,255,255,.16)}
+.fatos li{display:grid;grid-template-columns:150px 1fr;gap:20px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.16);font-size:16px;color:rgba(255,255,255,.8)}
+.fatos b{font-family:"Bricolage Grotesque";font-size:24px;font-weight:600;color:var(--laranja);letter-spacing:-.02em;line-height:1.1}
+/* onde fica */
+.onde{background:#fff}
+.onde .max{display:grid;grid-template-columns:.85fr 1.15fr;gap:60px;align-items:center}
+.onde h2{font-size:clamp(40px,5vw,72px);color:var(--roxo);margin-bottom:22px}
+.onde address{font-style:normal;font-size:21px;line-height:1.4;margin-bottom:12px}
+.onde__txt>p{color:var(--tinta-2);font-size:16px;max-width:400px;margin-bottom:30px}
+.onde .botoes .vidro{color:var(--roxo);border-color:var(--linha);background:#fff}
+.mapa{border-radius:28px;overflow:hidden;aspect-ratio:4/3;background:var(--pedra);border:1px solid var(--linha)}
+.mapa iframe{width:100%;height:100%;border:0;display:block;filter:saturate(.85)}
+/* instagram */
+.insta{background:#fff;padding-top:0}
+.insta__topo{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:28px}
+.insta h2{font-size:clamp(32px,3.6vw,48px);color:var(--roxo)}
+.insta__topo p{color:var(--tinta-2);margin-top:8px}
+.insta__grade{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.insta__grade a{display:block;aspect-ratio:4/5;border-radius:16px;overflow:hidden;background:var(--pedra)}
+.insta__grade img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s cubic-bezier(.2,.75,.15,1)}
+.insta__grade a:hover img{transform:scale(1.06)}
+.btn--linha{border:1.5px solid var(--roxo);color:var(--roxo);background:#fff}
+@media (max-width:900px){
+  .remada .max,.empresas .max,.onde .max{grid-template-columns:1fr;gap:56px}
+  .remada .celular{order:-1;width:min(250px,64vw);border-radius:42px;padding:10px}
+  .celular video{border-radius:33px}
+  .celular::before{width:76px;height:22px;margin-left:-38px;top:18px}
+  .celular__selo{left:-14px}
+  .numeros{gap:22px}
+  .empresas__foto{aspect-ratio:4/3;order:2}
+  .fatos li{grid-template-columns:1fr;gap:4px}
+  .insta__grade{grid-template-columns:repeat(3,1fr)}
+  .insta__topo{flex-direction:column;align-items:start}
+}
+@media (max-width:540px){ .numeros{grid-template-columns:repeat(3,1fr);gap:14px} .numeros b{font-size:34px} .numeros span{font-size:13px} }
+.pedido{position:relative;z-index:2;margin-top:6px;background:#fff;color:var(--tinta);border-radius:26px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(0,0,0,.55)}
+.pedido__topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding:18px 24px;background:var(--laranja);color:var(--tinta);position:relative}
+.pedido__topo b{font-family:"Bricolage Grotesque";font-size:20px;font-weight:700;letter-spacing:-.02em}
+.pedido__topo span{font-size:13px;font-weight:600;opacity:.75}
+.pedido__topo::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:12px;background:radial-gradient(circle at 6px 0,#fff 5px,transparent 5.5px) 0 6px/18px 12px repeat-x}
+.pedido__bloco{border:0;margin:0;padding:22px 24px 0;min-width:0}
+.pedido__bloco legend{float:left;width:100%;padding:0;margin:0 0 12px;font-family:"Bricolage Grotesque";font-size:18px;font-weight:600;letter-spacing:-.01em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;clear:both}
+.chips--3{display:grid;grid-template-columns:repeat(3,1fr)}
+.chips label{position:relative;cursor:pointer}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:0 16px;border-radius:14px;border:1.5px solid var(--linha);background:var(--pedra);font-size:15px;font-weight:600;color:var(--tinta);transition:background .15s,border-color .15s,color .15s}
+.chips--3 span{flex-direction:column;min-height:72px;font-size:12px;font-weight:500;color:var(--tinta-2);gap:2px}
+.chips--3 span b{font-family:"Bricolage Grotesque";font-size:22px;font-weight:700;color:var(--tinta);letter-spacing:-.02em}
+.chips input:checked+span{background:var(--roxo);border-color:var(--roxo);color:#fff}
+.chips input:checked+span b{color:var(--laranja)}
+.chips input:focus-visible+span{outline:2px solid var(--laranja);outline-offset:2px}
+.chips label:hover span{border-color:var(--roxo)}
+.pedido__linhas{display:grid;gap:4px}
+.linha{display:grid;gap:2px;padding:10px 0;border-bottom:1.5px solid var(--linha);transition:border-color .15s}
+.linha:focus-within{border-color:var(--roxo)}
+.linha span{font-size:12px;font-weight:700;color:var(--tinta-2);letter-spacing:.01em}
+.linha i{font-style:normal;font-weight:500;opacity:.7}
+.linha input,.linha textarea{border:0;outline:0;background:none;padding:4px 0;font:inherit;font-size:17px;color:var(--tinta);width:100%;min-height:32px;resize:none}
+.linha input::placeholder,.linha textarea::placeholder{color:#b7a9c3}
+.linha[data-falta]{border-color:#e0533d}
+.linha[data-falta] span{color:#c23d28}
+.pedido__bloco[data-falta] legend{color:#c23d28}
+.pedido__erro{margin:16px 24px 0;font-size:14px;font-weight:600;color:#c23d28}
+.pedido__enviar{display:flex;align-items:center;justify-content:center;width:calc(100% - 48px);margin:22px 24px 0;min-height:56px;border:0;border-radius:16px;background:var(--roxo);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s}
+.pedido__enviar:hover{background:var(--tinta)}
+.pedido__enviar:active{transform:scale(.98)}
+.pedido__enviar:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+.pedido__nota{margin:12px 24px 22px;font-size:13px;color:var(--tinta-2);text-align:center}
+@media (max-width:540px){
+  .pedido{border-radius:22px;margin-left:-4px;margin-right:-4px}
+  .pedido__topo,.pedido__bloco{padding-left:18px;padding-right:18px}
+  .pedido__topo{padding-top:16px;padding-bottom:16px}
+  .chips--3{gap:6px}
+  .chips--3 span{min-height:68px}
+  .chips--3 span b{font-size:20px}
+  .chips--solto span{min-height:44px;padding:0 14px;font-size:14px}
+  .pedido__enviar{width:calc(100% - 36px);margin-left:18px;margin-right:18px}
+  .pedido__erro,.pedido__nota{margin-left:18px;margin-right:18px}
+}
+.empresas .max{align-items:stretch}
+.empresas__foto{aspect-ratio:auto;min-height:520px}
+.empresas__txt{align-self:center}
+.empresas .fatos{margin-bottom:0}
+.empresas .pedido{grid-column:1/-1;margin-top:0}
+.pedido__corpo{display:grid;grid-template-columns:1fr 1.15fr}
+.pedido__col{padding-bottom:26px}
+.pedido__col:first-child{background:var(--pedra);border-right:1.5px solid var(--linha)}
+.pedido__col:first-child .chips span{background:#fff}
+.pedido__col:first-child .chips input:checked+span{background:var(--roxo)}
+.pedido__col:first-child .pedido__bloco legend{font-size:20px}
+@media (max-width:900px){
+  .empresas .max{gap:28px}
+  .empresas__foto{order:-1!important;min-height:0;aspect-ratio:16/10}
+  .pedido__corpo{grid-template-columns:1fr}
+  .pedido__col:first-child{border-right:0;border-bottom:1.5px solid var(--linha);padding-bottom:22px}
+  .pedido__col{padding-bottom:0}
+}
+@media (min-width:901px){
+  .pedido__corpo{grid-template-columns:1fr 1fr;padding-bottom:8px}
+  .pedido__col,.pedido__col:first-child{display:contents}
+  .pedido__col:first-child .pedido__bloco{background:var(--pedra);padding-bottom:24px}
+  .pedido__col:first-child .pedido__bloco+.pedido__bloco{border-left:1.5px solid var(--linha)}
+  .pedido__linhas{align-items:start;grid-column:1/-1;grid-template-columns:repeat(3,1fr);column-gap:32px;padding-top:12px}
+  .pedido__linhas .linha:nth-child(5){grid-column:span 2}
+  .pedido__linhas textarea{min-height:32px}
+  .pedido__erro,.pedido__nota{grid-column:1/-1}
+  .pedido__enviar{grid-column:1/-1;width:auto;justify-self:stretch}
+}
+/* animações do formulário (mesma linguagem da Oddwork) */
+.chips span{position:relative;isolation:isolate;overflow:hidden;transition:color .3s ease,border-color .3s ease,box-shadow .35s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.chips span::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:radial-gradient(circle at 30% 20%,#7a2bb3,var(--roxo) 60%,#3b0f5c);clip-path:circle(0% at var(--x,50%) var(--y,50%));transition:clip-path .6s cubic-bezier(.22,1,.36,1)}
+.chips input:checked+span{background:var(--pedra)!important;border-color:var(--roxo);color:#fff;box-shadow:0 8px 22px -12px rgba(81,23,125,.9)}
+.chips input:checked+span::before{clip-path:circle(150% at var(--x,50%) var(--y,50%))}
+.chips label:hover span{transform:none;border-color:var(--roxo)}
+.chips label:active span{transform:scale(.97);transition-duration:.12s}
+.chips--solto span{padding-right:40px}
+.chips--solto span::after,.chips--3 span::after{content:"";position:absolute;width:17px;height:17px;box-sizing:border-box;border-radius:50%;border:1.5px solid #cdbfd8;background:transparent center/11px no-repeat;transition:background-color .3s ease,border-color .3s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.chips--solto span::after{right:13px;top:50%;margin-top:-8.5px}
+.chips--3 span::after{right:10px;top:10px}
+.chips input:checked+span::after{border-color:#fff;background-color:#fff;transform:scale(1.08);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2351177D' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}
+.linha{position:relative;transition:border-color .3s ease,box-shadow .4s ease}
+.linha:focus-within{border-color:var(--roxo);animation:acende .6s ease-out}
+@keyframes acende{0%{box-shadow:0 1.5px 0 0 rgba(81,23,125,.6)}45%{box-shadow:0 6px 10px -6px rgba(81,23,125,.45)}100%{box-shadow:0 1.5px 0 0 rgba(81,23,125,0)}}
+.linha>span{display:inline-block;transition:color .3s ease,transform .4s cubic-bezier(.34,1.56,.64,1);transform-origin:left center}
+.linha:focus-within>span{color:var(--roxo);transform:scale(1.04)}
+.linha::after{content:"";position:absolute;right:4px;bottom:20px;width:7px;height:13px;border:solid #1f9d55;border-width:0 2.4px 2.4px 0;border-radius:1px;opacity:0;transform:rotate(45deg) scale(0);pointer-events:none;transition:opacity .2s ease,transform .5s cubic-bezier(.34,1.56,.64,1)}
+.linha.preenchido::after{opacity:1;transform:rotate(45deg) scale(1)}
+.linha:has(input[type=date])::after{right:36px}
+.linha.preenchido:focus-within::after{opacity:0;transform:rotate(45deg) scale(.4)}
+.linha.preenchido input{padding-right:26px}
+.linha[data-falta],.pedido__bloco[data-falta]{animation:abanar .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes abanar{20%,60%{translate:-6px 0}40%,80%{translate:5px 0}}
+.pedido__erro:not([hidden]){animation:surgir .45s cubic-bezier(.22,1,.36,1)}
+@keyframes surgir{from{opacity:0;transform:translateY(10px);filter:blur(4px)}}
+.pedido__enviar{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#6a22a0,var(--roxo) 55%,#45126b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.45),0 12px 32px -12px rgba(81,23,125,.8);transition:transform .6s cubic-bezier(.34,1.56,.64,1),box-shadow .35s ease,filter .35s ease}
+.pedido__enviar::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(9rem circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.28),transparent 60%);opacity:0;transition:opacity .25s}
+.pedido__enviar:hover{background:linear-gradient(135deg,#7a2bb3,#5c1b8d 55%,#4a1473);transform:translateY(-2px)}
+.pedido__enviar:hover::before{opacity:1}
+.pedido__enviar:active{transform:scale(.965);transition-duration:.15s;filter:brightness(1.12)}
+.pedido__onda{position:absolute;z-index:-1;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none;animation:pedido-onda .8s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes pedido-onda{from{transform:scale(0);opacity:1}to{transform:scale(60);opacity:0}}
+.pedido__txt{transition:opacity .2s}
+.pedido__estado{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transform:scale(.6);transition:opacity .25s ease,transform .45s cubic-bezier(.34,1.56,.64,1)}
+.pedido__estado svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.pedido__anel{stroke-dasharray:42 100;transform-origin:12px 12px;animation:girar .8s linear infinite;transition:opacity .2s}
+.pedido__visto{stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .4s cubic-bezier(.65,0,.35,1) .12s}
+.pedido__enviar.a-enviar .pedido__txt{opacity:0}
+.pedido__enviar.a-enviar .pedido__estado{opacity:1;transform:none}
+.pedido__enviar.a-feito .pedido__anel{opacity:0}
+.pedido__enviar.a-feito .pedido__visto{stroke-dashoffset:0}
+.pedido__enviar.a-feito{animation:pulso .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes pulso{40%{transform:scale(1.035)}}
+@media (prefers-reduced-motion: reduce){.pedido *,.pedido *::before,.pedido *::after{animation:none!important;transition:none!important}}
+/* ocasião: grelha 2x2 igual; entrada rápida */
+.chips--solto{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips--solto label{min-width:0}
+.chips--solto span{justify-content:flex-start;width:100%;box-sizing:border-box;min-height:52px;padding:0 40px 0 16px;text-align:left;white-space:nowrap}
+@media (min-width:901px){.chips--3 span{min-height:112px}}
+@media (max-width:540px){.chips--solto span{font-size:14px;padding:6px 32px 6px 12px;min-height:52px;white-space:normal;line-height:1.2}.chips--solto span::after{right:10px;width:15px;height:15px;margin-top:-7.5px;background-size:9px}.chips--3 span::after{display:none}.chips--3 span{padding:0 8px}}
+@media (max-width:360px){.chips--solto span{font-size:13px}}
+.pedido[data-rev]{transform:translateY(14px);transition-duration:.4s,.45s;transition-delay:0s}
+.pedido[data-rev].visto{transform:none}
+/* telemóvel do vídeo: altura limitada ao ecrã */
+.remada .celular{width:auto;height:min(600px,76vh);max-width:78vw}
+@media (max-width:900px){.remada .celular__selo{bottom:22px}.remada .celular{width:auto;height:min(430px,58vh)}.remada .max{gap:40px}}
+/* manifesto com fotos à direita */
+.manifesto .max{display:grid;grid-template-columns:1.15fr .85fr;column-gap:64px;align-items:center}
+.manifesto__frase{grid-column:1;grid-row:1}
+.manifesto__pe{grid-column:1;grid-row:2}
+.manifesto__fotos{grid-column:2;grid-row:1/3;position:relative;height:min(600px,72vh);min-height:440px}
+.manifesto__fotos img{position:absolute;width:64%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:26px;box-shadow:0 40px 80px -30px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.1)}
+.manifesto__fotos .mf1{right:0;top:0;transform:rotate(4deg)}
+.manifesto__fotos .mf2{left:0;bottom:0;transform:rotate(-4deg)}
+.manifesto__legenda{position:absolute;right:4%;bottom:6%;z-index:2;padding:9px 15px;border-radius:999px;background:var(--laranja);color:var(--tinta);font-size:14px;font-weight:700;box-shadow:0 14px 30px -12px rgba(0,0,0,.6)}
+@media (max-width:900px){
+  .manifesto .max{grid-template-columns:1fr}
+  .manifesto__fotos{grid-column:1;grid-row:2;height:380px;min-height:0;margin-top:44px}
+  .manifesto__pe{grid-row:3}
+  .manifesto__fotos img{width:min(58%,240px)}
+  .manifesto__fotos .mf1{right:4%}
+  .manifesto__fotos .mf2{left:4%}
+}
+/* selo do Instagram por baixo do telemóvel, sem tapar o vídeo */
+.remada .celular{margin-bottom:64px}
+.remada .celular__selo,.remada .celular .celular__selo{left:50%;right:auto;top:calc(100% + 18px);bottom:auto;transform:translateX(-50%);white-space:nowrap}
+.remada .celular{transform:none}
 </style>
 <style>
 /* ---------- ecrã de carregamento: canoa a remar enquanto a página carrega ---------- */
@@ -418,6 +633,11 @@ html{scroll-behavior:smooth}
 <section class="manifesto" data-manifesto>
   <div class="max">
     <h2 class="manifesto__frase" aria-label="Numa canoa, ninguém rema sozinho."><span>Numa</span> <span>canoa,</span> <span class="l">ninguém</span> <span class="l">rema</span> <span class="l">sozinho.</span></h2>
+    <div class="manifesto__fotos" data-rev>
+      <img class="mf1" src="fotos/drone-farol.webp" alt="Duas canoas do Motirõ remando lado a lado perto do farol, em Itajaí" loading="lazy" width="720" height="900">
+      <img class="mf2" src="fotos/drone-canoas.webp" alt="Vista de cima de duas canoas cheias de remadores no mar" loading="lazy" width="720" height="900">
+      <span class="manifesto__legenda">Treino no mar de Itajaí</span>
+    </div>
     <div class="manifesto__pe" data-rev>
       <p><b>Motirõ</b> é uma palavra tupi-guarani: a reunião de pessoas para construir ou colher algo juntas, ajudando umas às outras.</p>
       <div class="remadores" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -438,6 +658,24 @@ html{scroll-behavior:smooth}
   </div>
 </section>
 
+
+<section class="remada" id="remada">
+  <div class="max">
+    <div class="remada__txt">
+      <h2 data-rev>Uma manhã no mar de Itajaí</h2>
+      <p data-rev style="--i:1">Seis remadores por canoa, um só ritmo e o mar de Itajaí pela frente. É assim, quase todo dia, desde 2019.</p>
+      <div class="numeros" data-rev style="--i:2">
+        <a href="https://www.google.com/maps/place/Motir%C3%B5+Clube+de+Canoa/@-26.9160922,-48.6522827,17z" target="_blank" rel="noopener"><b>5,0</b><span><span class="estrelas" aria-label="5 estrelas">★★★★★</span><br>60 avaliações no Google</span></a>
+        <a href="https://www.instagram.com/canoamotiro/" target="_blank" rel="noopener"><b>7</b><span>anos colorindo o mar de roxo e laranja</span></a>
+        <a href="https://www.instagram.com/canoamotiro/" target="_blank" rel="noopener"><b>4 mil</b><span>pessoas acompanham no Instagram</span></a>
+      </div>
+    </div>
+    <div class="celular" data-rev style="--i:1">
+      <video data-celular muted loop playsinline preload="none" poster="video/remada.webp?v=4" aria-label="Canoa do Motirõ remando no reflexo do sol nascendo no mar de Itajaí"><source src="video/remada.mp4?v=4" type="video/mp4"></video>
+      <a class="celular__selo" href="https://www.instagram.com/reel/DWXS8pbmmaQ/" target="_blank" rel="noopener"><img src="logo.png" alt=""><span>@canoamotiro<small>Ver no Instagram</small></span></a>
+    </div>
+  </div>
+</section>
 <section class="semana" id="horarios">
   <div class="max">
     <header class="titulo" data-rev>
@@ -502,6 +740,54 @@ html{scroll-behavior:smooth}
   </div>
 </section>
 
+
+<section class="empresas" id="empresas">
+  <div class="max">
+    <figure class="empresas__foto" data-rev><img src="fotos/poente-grupo.webp" alt="Grupo de remadores levantando os remos na praia ao pôr do sol" loading="lazy"><figcaption>Remada em grupo ao pôr do sol</figcaption></figure>
+    <div class="empresas__txt">
+      <h2 data-rev>Remadas para empresas e grupos</h2>
+      <p data-rev style="--i:1">Leve sua equipe, sua família ou seus amigos para o mar. Uma remada exclusiva com o Capitão, para quem nunca remou e para quem já rema.</p>
+      <ul class="fatos" data-rev style="--i:2">
+        <li><b>8 a 24 pessoas</b><span>Turma só de vocês, com reforço de canoas acima de 12.</span></li>
+        <li><b>Sem risco</b><span>O Capitão confirma a data antes de qualquer cobrança.</span></li>
+      </ul>
+
+    </div>
+    <form class="pedido" data-grupo data-rev novalidate>
+      <div class="pedido__topo"><b>Remada de grupo</b><span>O Capitão responde no WhatsApp</span></div>
+      <div class="pedido__corpo"><div class="pedido__col">
+      <fieldset class="pedido__bloco">
+        <legend>Quantos vão remar?</legend>
+        <div class="chips chips--3">
+          <label><input type="radio" name="pessoas" value="8 a 12" required><span><b>8–12</b>pessoas</span></label>
+          <label><input type="radio" name="pessoas" value="13 a 18"><span><b>13–18</b>pessoas</span></label>
+          <label><input type="radio" name="pessoas" value="19 a 24"><span><b>19–24</b>pessoas</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="pedido__bloco">
+        <legend>Qual é a ocasião?</legend>
+        <div class="chips chips--solto">
+          <label><input type="radio" name="ocasiao" value="Empresa"><span>Empresa</span></label>
+          <label><input type="radio" name="ocasiao" value="Aniversário"><span>Aniversário</span></label>
+          <label><input type="radio" name="ocasiao" value="Amigos ou família"><span>Amigos ou família</span></label>
+          <label><input type="radio" name="ocasiao" value="Outra"><span>Outra</span></label>
+        </div>
+      </fieldset>
+      </div><div class="pedido__col">
+      <div class="pedido__bloco pedido__linhas">
+        <label class="linha"><span>Data que prefere</span><input name="data" type="date" required></label>
+        <label class="linha"><span>Seu nome</span><input name="nome" required autocomplete="name" placeholder="Como o Capitão te chama"></label>
+        <label class="linha"><span>Seu WhatsApp</span><input name="whats" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(47) 99999-9999"></label>
+        <label class="linha"><span>Empresa ou grupo <i>opcional</i></span><input name="grupo" placeholder="Nome da empresa ou do grupo"></label>
+        <label class="linha"><span>Observação <i>opcional</i></span><textarea name="obs" rows="2" placeholder="Ex.: ninguém nunca remou"></textarea></label>
+      </div>
+      <p class="pedido__erro" data-grupo-erro role="alert" hidden></p>
+      <button class="pedido__enviar" type="submit"><span class="pedido__txt">Enviar pedido ao Capitão</span><span class="pedido__estado" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="pedido__anel" cx="12" cy="12" r="9"/><path class="pedido__visto" d="M7 12.5l3.2 3.2L17 9"/></svg></span></button>
+      <p class="pedido__nota">Abre o WhatsApp com tudo preenchido. Nada é cobrado antes da data ser confirmada.</p>
+      </div></div>
+    </form>
+  </div>
+</section>
 <section class="dentro" id="dentro">
   <div class="max">
     <header class="titulo" data-rev>
@@ -562,6 +848,35 @@ html{scroll-behavior:smooth}
   </div>
 </section>
 
+
+<section class="onde" id="onde">
+  <div class="max">
+    <div class="onde__txt">
+      <h2 data-rev>Onde fica</h2>
+      <address data-rev style="--i:1">Av. Min. Victor Konder, Fazenda<br>Itajaí–SC, 88301-701</address>
+      <p data-rev style="--i:2">A saída é na Baía Afonso Wippel, no Saco da Fazenda. Chegue uns minutos antes da remada.</p>
+      <div class="botoes" data-rev style="--i:3"><a class="btn btn--sol" href="https://www.google.com/maps/dir/?api=1&destination=-26.9160922,-48.6522827" target="_blank" rel="noopener">Como chegar</a><a class="vidro" href="https://www.google.com/maps/place/Motir%C3%B5+Clube+de+Canoa/@-26.9160922,-48.6522827,17z" target="_blank" rel="noopener">Abrir no Google Maps</a></div>
+    </div>
+    <div class="mapa" data-rev style="--i:1"><iframe src="https://www.google.com/maps?q=-26.9160922,-48.6522827&z=16&output=embed&hl=pt-BR" title="Mapa da saída do Motirõ em Itajaí" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+  </div>
+</section>
+
+<section class="insta" id="instagram">
+  <div class="max">
+    <div class="insta__topo" data-rev>
+      <div><h2>@canoamotiro</h2><p>As remadas da semana, direto do Instagram.</p></div>
+      <a class="btn btn--linha" href="https://www.instagram.com/canoamotiro/" target="_blank" rel="noopener">Seguir no Instagram</a>
+    </div>
+    <div class="insta__grade">
+      <a href="https://www.instagram.com/reel/DgC_74VRuXK/" target="_blank" rel="noopener" data-rev style="--i:0"><img src="fotos/insta/praia.webp" alt="Canoas do Motirõ na areia de uma praia, numa parada da remada" loading="lazy"></a>
+      <a href="https://www.instagram.com/reel/DfnlTR7v1Dc/" target="_blank" rel="noopener" data-rev style="--i:1"><img src="fotos/insta/porto.webp" alt="Remadores no píer ao pôr do sol, entre os veleiros" loading="lazy"></a>
+      <a href="https://www.instagram.com/reel/DXZyDIlmH_F/" target="_blank" rel="noopener" data-rev style="--i:2"><img src="fotos/insta/onda.webp" alt="Canoa do Motirõ furando uma onda" loading="lazy"></a>
+      <a href="https://www.instagram.com/reel/De4-XmOOzt_/" target="_blank" rel="noopener" data-rev style="--i:3"><img src="fotos/insta/canoa-sol.webp" alt="Canoa remando no mar dourado com o sol nascendo" loading="lazy"></a>
+      <a href="https://www.instagram.com/reel/DdCzi0cBDea/" target="_blank" rel="noopener" data-rev style="--i:4"><img src="fotos/insta/praia-azul.webp" alt="Canoas na praia de água azul, com morros ao fundo" loading="lazy"></a>
+      <a href="https://www.instagram.com/reel/DgEBgkxBSD9/" target="_blank" rel="noopener" data-rev style="--i:5"><img src="fotos/insta/sete-anos.webp" alt="Mesa da confraternização de 7 anos do Motirõ" loading="lazy"></a>
+    </div>
+  </div>
+</section>
 <section class="final">
   <div class="final__sol" aria-hidden="true"></div>
   <div class="max">
@@ -666,7 +981,7 @@ html{scroll-behavior:smooth}
     e.target.classList.add("visto");
     e.target.querySelectorAll?.("[data-conta]").forEach(conta);
     io.unobserve(e.target);
-  }), { rootMargin: "0px 0px -12% 0px", threshold: .15 });
+  }), { rootMargin: "0px 0px -8% 0px", threshold: [0, .15] });
   document.querySelectorAll("[data-rev], .linha-tempo").forEach((el) => io.observe(el));
   if (calmo) document.querySelectorAll("[data-rev], .linha-tempo").forEach((el) => el.classList.add("visto"));
   // frase do manifesto: as palavras acendem com o scroll; linha do tempo e foto acompanham
@@ -717,5 +1032,59 @@ html{scroll-behavior:smooth}
 })();
 </script>
 
+<script>
+// vídeo do celular: só carrega e toca quando aparece no ecrã
+(() => {
+  const v = document.querySelector("[data-celular]"); if (!v) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { threshold: .35 }).observe(v);
+})();
+</script>
+<script>
+(() => { const f = document.querySelector("[data-grupo]"); if (!f) return;
+  const erro = f.querySelector("[data-grupo-erro]"), c = f.elements, btn = f.querySelector(".pedido__enviar");
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const amanha = new Date(); amanha.setDate(amanha.getDate() + 1); c.data.min = amanha.toISOString().slice(0, 10);
+  const marca = (el, mal) => { const alvo = el.closest(".linha") || el.closest("fieldset"); if (mal) alvo.setAttribute("data-falta", ""); else alvo.removeAttribute("data-falta"); };
+  const valido = (inp) => inp.name === "whats" ? inp.value.replace(/\D/g, "").length >= 10 : inp.value.trim().length > 1 && inp.checkValidity();
+  f.querySelectorAll(".linha input, .linha textarea").forEach((inp) => {
+    const l = inp.closest(".linha");
+    inp.addEventListener("blur", () => l.classList.toggle("preenchido", valido(inp)));
+    inp.addEventListener("change", () => l.classList.toggle("preenchido", valido(inp)));
+    inp.addEventListener("input", () => { marca(inp, false); if (!inp.value.trim()) l.classList.remove("preenchido"); });
+  });
+  f.addEventListener("change", (e) => { if (e.target.type === "radio") marca(e.target, false); });
+  f.addEventListener("pointerdown", (e) => {
+    const lab = e.target.closest(".chips label"); if (!lab) return;
+    const sp = lab.querySelector("span"), r = sp.getBoundingClientRect();
+    sp.style.setProperty("--x", e.clientX - r.left + "px"); sp.style.setProperty("--y", e.clientY - r.top + "px");
+  }, { passive: true });
+  if (matchMedia("(pointer: fine)").matches) btn.addEventListener("pointermove", (e) => { const r = btn.getBoundingClientRect(); btn.style.setProperty("--mx", e.clientX - r.left + "px"); btn.style.setProperty("--my", e.clientY - r.top + "px"); });
+  btn.addEventListener("pointerdown", (e) => { if (calmo) return; const r = btn.getBoundingClientRect(), o = document.createElement("span"); o.className = "pedido__onda"; o.style.left = e.clientX - r.left + "px"; o.style.top = e.clientY - r.top + "px"; btn.appendChild(o); setTimeout(() => o.remove(), 850); });
+  f.addEventListener("submit", (e) => { e.preventDefault();
+    const falta = [];
+    if (!c.pessoas.value) falta.push(f.querySelector('[name="pessoas"]'));
+    for (const n of ["data", "nome", "whats"]) if (!c[n].value.trim() || !valido(c[n]) && n !== "data" || !c[n].checkValidity()) falta.push(c[n]);
+    f.querySelectorAll("[data-falta]").forEach((x) => x.removeAttribute("data-falta")); void f.offsetWidth;
+    falta.forEach((x) => marca(x, true));
+    if (falta.length) { erro.textContent = "Falta preencher o que está em vermelho."; erro.hidden = false; falta[0].focus(); return; }
+    erro.hidden = true;
+    const t = (n) => c[n].value.trim();
+    const linhas = ["Olá, Capitão! Quero pedir uma remada para um grupo.", "", "Pessoas: " + c.pessoas.value];
+    if (c.ocasiao.value) linhas.push("Ocasião: " + c.ocasiao.value);
+    linhas.push("Data que prefiro: " + t("data").split("-").reverse().join("/"), "Nome: " + t("nome"), "WhatsApp: " + t("whats"));
+    if (t("grupo")) linhas.push("Empresa/grupo: " + t("grupo"));
+    if (t("obs")) linhas.push("Observação: " + t("obs"));
+    const url = "https://wa.me/5547999684197?text=" + encodeURIComponent(linhas.join("\n"));
+    const janela = window.open("", "_blank");
+    btn.disabled = true; btn.classList.remove("a-feito"); btn.classList.add("a-enviar");
+    setTimeout(() => {
+      if (janela) janela.location = url; else location.href = url;
+      btn.classList.add("a-feito");
+      setTimeout(() => { btn.classList.remove("a-enviar", "a-feito"); btn.disabled = false; }, 2200);
+    }, calmo ? 0 : 700);
+  });
+})();
+</script>
 </body>
 </html>
