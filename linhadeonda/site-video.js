@@ -178,7 +178,7 @@
   var pend = [];
   titulos.forEach(function (t) { pend.push([t, function () { t.classList.add("mostra"); }]); });
   document.querySelectorAll(".foto-revela").forEach(function (f) { pend.push([f, function () { f.classList.add("visivel"); }]); });
-  document.querySelectorAll(".numeros b").forEach(function (b) { pend.push([b, function () { if (!parado) contar(b); }]); });
+  document.querySelectorAll(".numeros b").forEach(function (b) { pend.push([b, function () { contar(b); }]); });
   document.querySelectorAll(".cartoes").forEach(function (c) { pend.push([c, function () { c.classList.add("visivel-grupo"); }]); });
   function verificar() {
     var lim = innerHeight * 0.9;

@@ -280,13 +280,7 @@ h1 em .letra { text-shadow: none; }
   .novidades__form { grid-template-columns: 1fr; }
   .hero__botoes .botao { flex: 1 1 100%; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-  .js .revela { opacity: 1; transform: none; }
-  .hero__video { display: none; }
-  .letra { opacity: 1; transform: none; filter: none; } .titulo::after { width: 46%; }
-  .hero { background: var(--noite) url(img/hero-poster.jpg) center / cover; }
-}
+/* "Reduzir movimento": o vídeo e as entradas ficam; só sai o movimento contínuo (ver fim do ficheiro) */
 @media (max-width: 560px) {
   .topo { gap: .55rem; }
   .topo__marca span { display: none; }
@@ -431,6 +425,5 @@ body.menu-aberto { overflow: hidden; }
   @keyframes cartao-entra { from { opacity: 0; transform: translateX(60px); } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pal { transform: none !important; } .js .revela.foto-revela { clip-path: none !important; } .js .foto-revela img { transform: none !important; }
-  .js h2.titulo::after { width: 46%; } .menu-tel { transition: none; } .hero__onda svg { animation: none; }
+  .hero__onda svg { animation: none; }
 }
