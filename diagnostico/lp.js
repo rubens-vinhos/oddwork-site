@@ -153,8 +153,8 @@
       falta.forEach(function (el) { el.setAttribute("aria-invalid", "true"); });
       (falta[0].matches("fieldset") ? falta[0].querySelector("input") : falta[0]).focus();
       erro(form, falta[0] === form.whatsapp && nome && tipo
-        ? "Confirma o número de WhatsApp, com o indicativo certo."
-        : "Preenche o nome, o WhatsApp e o tipo de negócio.");
+        ? "Confirme o número de WhatsApp, com o indicativo correto."
+        : "Preencha o nome, o WhatsApp e o tipo de negócio.");
       return;
     }
     if (form.website.value) return; // isco para robôs
@@ -187,7 +187,7 @@
         if (!r.ok) throw new Error(String(r.status));
       }
     } catch (e) {
-      erro(form, "Não conseguimos enviar agora. Fala connosco no WhatsApp ou escreve para geral@theoddwork.com.");
+      erro(form, "Não foi possível enviar neste momento. Contacte-nos pelo WhatsApp ou através de geral@theoddwork.com.");
       botaoNormal(botao);
       return;
     }
@@ -214,7 +214,7 @@
         p_dor: valorRadio(form, "dor"), p_site: form.site.value.trim(),
       };
       var vazio = !dados.p_negocio && !dados.p_clientes && !dados.p_dor && !dados.p_site;
-      if (vazio) { erro(form, "Responde a pelo menos uma pergunta, ou carrega em “Saltar este passo”."); return; }
+      if (vazio) { erro(form, "Responda a pelo menos uma pergunta ou carregue em “Saltar este passo”."); return; }
       var botao = form.querySelector('button[type="submit"]');
       botaoAEnviar(botao);
       try {
@@ -365,7 +365,7 @@
       var sel = valorRadio(form, "hora");
       grelha.innerHTML = "";
       grelha.classList.toggle("lp-horas--troca", antes !== null);
-      if (!dia) { grelha.innerHTML = '<p class="lp-horas__vazio">Escolhe primeiro o dia para veres as horas livres.</p>'; return; }
+      if (!dia) { grelha.innerHTML = '<p class="lp-horas__vazio">Escolha primeiro o dia para ver as horas disponíveis.</p>'; return; }
       var n = 0;
       PERIODOS.forEach(function (p) {
         var horas = horasDoDia(dia).filter(function (m) { return m >= p[1] && m < p[2]; });
@@ -389,7 +389,7 @@
       var dia = valorRadio(form, "dia"), hora = valorRadio(form, "hora");
       var res = form.querySelector("[data-resumo]");
       var novo = dia && hora ? frase(dia, +hora) : "";
-      var txt = novo ? novo.replace(/^./, function (c) { return c.toUpperCase(); }) : dia ? "Agora escolhe a hora" : "Escolhe um dia e uma hora";
+      var txt = novo ? novo.replace(/^./, function (c) { return c.toUpperCase(); }) : dia ? "Agora escolha a hora" : "Escolha um dia e uma hora";
       if (res.dataset.txt === txt) return;
       res.dataset.txt = txt;
       res.classList.toggle("lp-quando__resumo--pronto", !!novo);
@@ -420,7 +420,7 @@
       if (falta.length) {
         falta.forEach(function (el) { el.setAttribute("aria-invalid", "true"); });
         falta[0].querySelector("input").focus();
-        erro(form, !dia && !hora ? "Escolhe o dia e a hora que te dão mais jeito." : !dia ? "Falta escolher o dia." : "Falta escolher a hora.");
+        erro(form, !dia && !hora ? "Escolha o dia e a hora que preferir." : !dia ? "Falta escolher o dia." : "Falta escolher a hora.");
         return;
       }
       var t = instante(dia, +hora);
@@ -449,7 +449,7 @@
         // Outra pessoa ficou com esta hora entretanto.
         botao.disabled = false; botao.removeAttribute("aria-busy"); botao.classList.remove("a-enviar");
         await lerOcupados(); form._refazer();
-        erro(form, "Essa hora acabou de ser marcada por outra pessoa. Escolhe outra, por favor.");
+        erro(form, "Essa hora acabou de ser marcada por outra pessoa. Por favor, escolha outra.");
         return;
       }
       await botaoFeito(botao);

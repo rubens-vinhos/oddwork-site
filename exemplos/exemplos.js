@@ -36,7 +36,7 @@
         ["eu", "Pago ✓"],
         ["eles", "Recebemos o pagamento. Obrigado e bons treinos."]
       ],
-      pontos: ["Cobrança da mensalidade com link de pagamento", "Lembrete automático se ficar por pagar", "No painel vês quem já pagou e quem falta"],
+      pontos: ["Cobrança da mensalidade com link de pagamento", "Lembrete automático se ficar por pagar", "No painel vê quem já pagou e quem falta"],
       painelTitulo: "Mensalidades",
       painel: [["Pedro", "Plano mensal", "Paga", "ok"], ["Inês", "Plano mensal", "Paga", "ok"], ["Tiago", "Plano trimestral", "Lembrete enviado", "aviso"]]
     },

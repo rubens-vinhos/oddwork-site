@@ -130,8 +130,8 @@ form?.addEventListener("submit", async (e) => {
     invalidos.forEach((el) => el.setAttribute("aria-invalid", "true"));
     invalidos[0].focus();
     mostrarErro(invalidos[0].type === "checkbox"
-      ? (eBR() ? "Falta aceitar o uso dos dados para entrarmos em contato." : "Falta aceitar o uso dos dados para te contactarmos.")
-      : (eBR() ? "Preencha os campos marcados para pedir o diagnóstico." : "Preenche os campos assinalados para pedirmos o diagnóstico."));
+      ? (eBR() ? "Falta aceitar o uso dos dados para entrarmos em contato." : "Falta aceitar o uso dos dados para o contactarmos.")
+      : (eBR() ? "Preencha os campos marcados para pedir o diagnóstico." : "Preencha os campos assinalados para pedirmos o diagnóstico."));
     return;
   }
   if (form.website.value) return; // isco para robôs
@@ -171,7 +171,7 @@ form?.addEventListener("submit", async (e) => {
   } catch {
     mostrarErro(eBR()
       ? "Não conseguimos enviar agora. Escreva para geral@theoddwork.com e respondemos no mesmo dia."
-      : "Não conseguimos enviar agora. Escreve-nos para geral@theoddwork.com e respondemos no mesmo dia.");
+      : "Não foi possível enviar neste momento. Escreva-nos para geral@theoddwork.com e responderemos no mesmo dia.");
     botao.disabled = false;
     botao.textContent = "Pedir diagnóstico";
   }
