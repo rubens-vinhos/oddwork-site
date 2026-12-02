@@ -661,3 +661,94 @@ body.lp-obrigado { background: var(--noite); }
     mask-composite: intersect;
   }
 }
+
+/* ---------- Passo 3: o cliente escolhe o dia e a hora que prefere ---------- */
+.lp-quando__sub { margin: -.2rem 0 .2rem; font-size: .92rem; line-height: 1.45; }
+.lp .lp-quando__sub { color: #A3ACC2; }
+.lp-quando__grupo { margin: 0; padding: 0; border: 0; min-width: 0; }
+.lp-quando__grupo legend { width: 100%; padding: 0; margin-bottom: .55rem; font-size: .88rem; font-weight: 600; }
+.lp-quando__grupo legend small { font-weight: 400; color: #8C95AB; }
+.lp .lp-quando__grupo legend { color: #D5DAE6; }
+
+/* dias: fila que desliza, cartões de calendário */
+.lp-dias { display: block; }
+/* Abas Esta semana / Próxima semana */
+.lp-semanas { --w: 0; position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: .25rem; margin-bottom: .75rem;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: rgba(255,255,255,.03); }
+.lp-semanas__marca { position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc(50% - .25rem); border-radius: 999px;
+  background: rgba(242,106,33,.16); border: 1px solid rgba(242,106,33,.55);
+  transform: translateX(calc(var(--w) * 100%)); transition: transform .5s cubic-bezier(.34,1.3,.64,1); }
+.lp-semanas__aba { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .05rem; padding: .5rem .4rem;
+  border: 0; border-radius: 999px; background: none; color: #9BA3B5; font: inherit; cursor: pointer; line-height: 1.15; transition: color .3s ease; }
+.lp-semanas__aba b { font-size: .92rem; font-weight: 600; }
+.lp-semanas__aba small { font-size: .72rem; opacity: .75; }
+.lp-semanas__aba[aria-selected="true"] { color: #fff; }
+.lp-semanas__aba:hover { color: #fff; }
+.lp-semanas__aba:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
+.lp-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; }
+.lp-semana[hidden] { display: none; }
+.a-vir-dir { animation: semana-dir .5s cubic-bezier(.22,1,.36,1); }
+.a-vir-esq { animation: semana-esq .5s cubic-bezier(.22,1,.36,1); }
+@keyframes semana-dir { from { opacity: 0; transform: translateX(28px); } }
+@keyframes semana-esq { from { opacity: 0; transform: translateX(-28px); } }
+.lp-dia, .lp-hora { position: relative; flex: none; }
+.lp-dia input, .lp-hora input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.lp-dia span, .lp-hora span { position: relative; isolation: isolate; overflow: hidden; display: flex; box-sizing: border-box; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.03); color: #D5DAE6;
+  transition: color .3s ease, border-color .3s ease, transform .45s cubic-bezier(.34,1.56,.64,1), box-shadow .4s ease; }
+.lp-dia span::before, .lp-hora span::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit;
+  background: radial-gradient(circle at 30% 20%, #FF9A5C, var(--laranja) 60%, #E25C16);
+  clip-path: circle(0% at var(--x, 50%) var(--y, 50%)); transition: clip-path .6s cubic-bezier(.22,1,.36,1); }
+.lp-dia input:checked + span::before, .lp-hora input:checked + span::before { clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); }
+.lp-dia input:checked + span, .lp-hora input:checked + span { color: #fff; border-color: var(--laranja); box-shadow: 0 10px 24px -12px rgba(242,106,33,.95); }
+.lp-dia:hover span, .lp-hora:hover span { border-color: rgba(242,106,33,.7); color: #fff; }
+.lp-dia:active span, .lp-hora:active span { transform: scale(.95); transition-duration: .12s; }
+.lp-dia input:focus-visible + span, .lp-hora input:focus-visible + span { outline: 3px solid var(--laranja); outline-offset: 2px; }
+
+.lp-dia span { flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 4.4rem; border-radius: .9rem; gap: .1rem; line-height: 1.1; }
+.lp-dia--fora span { opacity: .3; cursor: not-allowed; }
+.lp-dia--fora input { cursor: not-allowed; }
+.lp-dia--fora:hover span { border-color: rgba(255,255,255,.15); color: #D5DAE6; }
+.lp-dia--hoje span::after { content: ""; position: absolute; bottom: .45rem; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--laranja); }
+.lp-dia--hoje input:checked + span::after { background: #fff; }
+.lp-dia small { font-size: .72rem; font-weight: 500; opacity: .8; }
+.lp-dia b { font-family: var(--fonte-titulo, inherit); font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; }
+.lp-dia--fds small:first-child { color: #FF9A5C; }
+.lp-dia input:checked + span small { opacity: 1; color: #fff; }
+.lp-dia input:checked + span b { animation: dia-pulo .55s cubic-bezier(.34,1.56,.64,1); }
+@keyframes dia-pulo { 0% { transform: scale(.85); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* horas: agrupadas por altura do dia */
+.lp-horas { display: grid; gap: .7rem; }
+.lp-horas__nome { margin: 0 0 .35rem; font-size: .76rem; font-weight: 500; color: #8C95AB; }
+.lp-horas__lista { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+.lp-hora span { align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; border-radius: .8rem; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lp-hora--fora span { opacity: .3; cursor: not-allowed; text-decoration: line-through; }
+.lp-hora--fora input { cursor: not-allowed; }
+
+/* entrada em cascata quando o passo aparece */
+.lp-quando:not([hidden]) .lp-dia, .lp-quando:not([hidden]) .lp-hora { animation: quando-entra .55s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(.45s + var(--i, 0) * 35ms); }
+@keyframes quando-entra { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* resumo da escolha */
+.lp-quando__resumo { display: flex; align-items: center; gap: .6rem; margin: 0; min-height: 3.1rem; padding: .65rem .9rem; border-radius: .9rem;
+  border: 1px dashed rgba(255,255,255,.18); color: #8C95AB; font-size: .95rem; transition: background-color .4s ease, border-color .4s ease, color .4s ease; }
+.lp-quando__resumo::before { content: ""; flex: none; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1.5px solid currentColor; opacity: .7;
+  background: center / .8rem no-repeat; transition: background-color .35s ease, border-color .35s ease, transform .5s cubic-bezier(.34,1.56,.64,1); }
+.lp-quando__resumo--pronto { border-style: solid; border-color: rgba(74,222,128,.45); background: rgba(74,222,128,.08); color: #fff; font-weight: 600; }
+.lp-quando__resumo--pronto::before { opacity: 1; border-color: #4ADE80; background-color: #4ADE80; transform: scale(1.06);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1020' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.lp-quando__resumo .a-trocar { animation: resumo-troca .4s cubic-bezier(.22,1,.36,1); }
+@keyframes resumo-troca { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.lp-quando__grupo[aria-invalid="true"] .lp-dia span, .lp-quando__grupo[aria-invalid="true"] .lp-hora span { border-color: #F07A73; }
+.lp-quando__grupo[aria-invalid="true"] { animation: abanar .4s; }
+
+@media (max-width: 380px) { .lp-horas__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp-quando:not([hidden]) .lp-dia, .lp-quando:not([hidden]) .lp-hora, .lp-dia input:checked + span b, .lp-quando__resumo .a-trocar, .lp-quando__grupo[aria-invalid="true"], .a-vir-dir, .a-vir-esq { animation: none; }
+  .lp-semanas__marca { transition: none; }
+  .lp-dia span::before, .lp-hora span::before { transition: none; }
+}
+@media (max-width: 380px) { .lp-semana { gap: .28rem; } .lp-dia span { height: 4rem; border-radius: .75rem; } .lp-dia b { font-size: 1.15rem; } .lp-dia small { font-size: .66rem; } }
+.lp-horas__vazio { margin: 0; padding: 1rem; border: 1px dashed rgba(255,255,255,.14); border-radius: .9rem; color: #9BA3B5; font-size: .9rem; text-align: center; }
+.lp-quando:not([hidden]) .lp-horas--troca .lp-hora { animation-delay: calc(var(--i, 0) * 22ms); }

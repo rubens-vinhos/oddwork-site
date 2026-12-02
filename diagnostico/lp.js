@@ -65,6 +65,8 @@
   function mostrar(caixa, qual) {
     caixa.querySelector('[data-passo="1"]').hidden = qual !== 1;
     caixa.querySelector('[data-passo="2"]').hidden = qual !== 2;
+    var p3 = caixa.querySelector('[data-passo="3"]'); if (p3) p3.hidden = qual !== 3;
+    if (qual === 3) montarQuando(caixa);
     caixa.querySelector(".lp-form--feito").hidden = qual !== "feito";
   }
   function estadoInicial() {
@@ -72,6 +74,7 @@
     caixas.forEach(function (c, i) {
       if (!lead) mostrar(c, 1);
       else if (lead.passo === 1 && i === 0) { mostrar(c, 2); preencherNome(c, lead.nome); }
+      else if (lead.passo === 2 && !lead.marcado && i === 0) { mostrar(c, 3); preencherNome(c, lead.nome); }
       else { mostrar(c, "feito"); preencherNome(c, lead.nome); }
     });
   }
@@ -234,6 +237,229 @@
     lead.passo = 2;
     ss(CH_LEAD, lead);
     if (window.oddworkEvento) window.oddworkEvento("passo2", { saltou: !!saltar });
+    var caixa = form.closest(".lp-form-caixa");
+    await trocarPasso(caixa, 3);
+    if (botao) botaoNormal(botao);
+    var t3 = caixa.querySelector('[data-passo="3"] .lp-form__titulo');
+    if (t3) t3.focus({ preventScroll: true });
+  }
+
+  // ---------- Passo 3: o cliente escolhe o dia e a hora que prefere ----------
+  var URL_MARCAR = CFG.supabaseUrl ? CFG.supabaseUrl + "/rest/v1/rpc/marcar_diagnostico" : "";
+  var SEMANA_CURTA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  var SEMANA_LONGA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  var MESES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var MESES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  // Horário do Rubens (hora de Portugal), chamadas de 20 min de 30 em 30 min.
+  // Igual à regra do servidor (scripts/supabase-marcacoes.sql → horario_valido).
+  // dia da semana (0 = domingo) → [primeira, última] hora de início, em minutos
+  var HORARIO = { 0: [540, 1170], 1: [540, 1170], 2: [540, 840], 3: [540, 840] };
+  var PASSO_MIN = 30;
+  var PERIODOS = [["Manhã", 0, 720], ["Hora de almoço", 720, 840], ["Tarde", 840, 1080], ["Fim do dia", 1080, 1440]];
+  var ANTECEDENCIA_MS = 2 * 3600e3;
+  var URL_OCUPADOS = CFG.supabaseUrl ? CFG.supabaseUrl + "/rest/v1/rpc/horarios_ocupados" : "";
+  function dois(n) { return (n < 10 ? "0" : "") + n; }
+  var fmtPT = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Lisbon", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+  function partesPT(ms) {
+    var o = {};
+    fmtPT.formatToParts(new Date(ms)).forEach(function (p) { if (p.type !== "literal") o[p.type] = +p.value; });
+    return o;
+  }
+  // Dia "civil" (sem hora) como data UTC, para contar dias sem problemas de fuso.
+  function hojePT() { var p = partesPT(Date.now()); return new Date(Date.UTC(p.year, p.month - 1, p.day)); }
+  function chaveDia(d) { return d.getUTCFullYear() + "-" + dois(d.getUTCMonth() + 1) + "-" + dois(d.getUTCDate()); }
+  function diaDeChave(c) { var p = c.split("-"); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  // Instante real de "dia às min" em Portugal.
+  function instante(chave, min) {
+    var p = chave.split("-"), alvo = Date.UTC(+p[0], +p[1] - 1, +p[2], 0, min);
+    var t = alvo;
+    for (var i = 0; i < 2; i++) { var q = partesPT(t); t += alvo - Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute); }
+    return new Date(t);
+  }
+  function horaTxt(min) { return dois(Math.floor(min / 60)) + ":" + dois(min % 60); }
+  function frase(chave, min) {
+    var d = diaDeChave(chave), dif = Math.round((d - hojePT()) / 864e5);
+    var dia = dif === 0 ? "hoje" : dif === 1 ? "amanhã" : SEMANA_LONGA[d.getUTCDay()];
+    return dia + ", " + d.getUTCDate() + " de " + MESES_LONGO[d.getUTCMonth()] + " às " + horaTxt(min);
+  }
+  function horasDoDia(chave) {
+    var h = HORARIO[diaDeChave(chave).getUTCDay()], l = [];
+    if (h) for (var m = h[0]; m <= h[1]; m += PASSO_MIN) l.push(m);
+    return l;
+  }
+  var ocupados = {};
+  async function lerOcupados() {
+    try {
+      var lista = [];
+      if (TESTE) lista = JSON.parse(localStorage.getItem("oddwork-pedidos-teste") || "[]").map(function (x) { return x.marcado_para; }).filter(Boolean);
+      else if (URL_OCUPADOS) {
+        var r = await fetch(URL_OCUPADOS, { method: "POST", headers: { apikey: CFG.supabaseChave, "Content-Type": "application/json" }, body: "{}" });
+        if (r.ok) lista = await r.json();
+      }
+      ocupados = {};
+      lista.forEach(function (x) { var t = Date.parse(typeof x === "string" ? x : x.horarios_ocupados); if (!isNaN(t)) ocupados[t] = 1; });
+    } catch (e) { /* sem lista: o servidor recusa na mesma se estiver ocupado */ }
+  }
+  function livre(chave, min) { var t = instante(chave, min).getTime(); return t >= Date.now() + ANTECEDENCIA_MS && !ocupados[t]; }
+  function diaTemLivres(chave) { return horasDoDia(chave).some(function (m) { return livre(chave, m); }); }
+
+  function montarQuando(caixa) {
+    var form = caixa.querySelector('[data-passo="3"]');
+    if (!form || form.dataset.montado) return;
+    form.dataset.montado = "1";
+    var idp = caixa.parentElement.dataset.formLugar || "f";
+    var filaDias = form.querySelector("[data-dias]"), grelha = form.querySelector("[data-horas]");
+    form.querySelector("[data-fuso-txt]").textContent = "(hora de Portugal)";
+    // Duas semanas (segunda a domingo): esta e a próxima.
+    var hoje = hojePT();
+    var seg = new Date(hoje.getTime() - ((hoje.getUTCDay() + 6) % 7) * 864e5);
+    var abas = document.createElement("div"); abas.className = "lp-semanas"; abas.setAttribute("role", "tablist");
+    abas.innerHTML = '<span class="lp-semanas__marca" aria-hidden="true"></span>';
+    var paineis = document.createElement("div"); paineis.className = "lp-semanas__paineis";
+    ["Esta semana", "Próxima semana"].forEach(function (nome, w) {
+      var ini = new Date(seg.getTime() + w * 7 * 864e5);
+      var fim = new Date(ini.getTime() + 6 * 864e5);
+      var bt = document.createElement("button"); bt.type = "button"; bt.className = "lp-semanas__aba"; bt.setAttribute("role", "tab");
+      bt.id = idp + "-sem" + w; bt.setAttribute("aria-controls", idp + "-semp" + w);
+      bt.innerHTML = '<b>' + nome + '</b><small>' + ini.getUTCDate() + (ini.getUTCMonth() !== fim.getUTCMonth() ? " " + MESES_CURTO[ini.getUTCMonth()] : "") + "–" + fim.getUTCDate() + " " + MESES_CURTO[fim.getUTCMonth()] + '</small>';
+      abas.appendChild(bt);
+      var pn = document.createElement("div"); pn.className = "lp-semana"; pn.id = idp + "-semp" + w; pn.setAttribute("role", "tabpanel"); pn.setAttribute("aria-labelledby", bt.id);
+      var livres = 0;
+      for (var k = 0; k < 7; k++) {
+        var d = new Date(ini.getTime() + k * 864e5), ch = chaveDia(d), sem = d.getUTCDay();
+        var semHorario = !HORARIO[sem];
+        var fora = !diaTemLivres(ch);
+        if (!fora) livres++;
+        var dif = Math.round((d - hoje) / 864e5);
+        var lab = document.createElement("label");
+        lab.className = "lp-dia" + (fora ? " lp-dia--fora" : "") + (dif === 0 ? " lp-dia--hoje" : "");
+        lab.style.setProperty("--i", k);
+        lab.innerHTML = '<input type="radio" name="dia" value="' + ch + '"' + (fora ? " disabled" : "") + '><span><small>' + SEMANA_CURTA[sem] + '</small><b>' + d.getUTCDate() + '</b></span>';
+        lab.querySelector("input").setAttribute("aria-label", (dif === 0 ? "Hoje, " : dif === 1 ? "Amanhã, " : "") + SEMANA_LONGA[sem] + ", " + d.getUTCDate() + " de " + MESES_LONGO[d.getUTCMonth()] + (fora ? (semHorario ? " (sem chamadas neste dia)" : " (sem horas livres)") : ""));
+        if (fora) lab.title = semHorario ? "Sem chamadas neste dia" : "Sem horas livres";
+        pn.appendChild(lab);
+      }
+      pn.dataset.livres = livres;
+      paineis.appendChild(pn);
+    });
+    filaDias.appendChild(abas); filaDias.appendChild(paineis);
+    function verSemana(w, foco) {
+      abas.querySelectorAll(".lp-semanas__aba").forEach(function (bt, i) { bt.setAttribute("aria-selected", i === w ? "true" : "false"); bt.tabIndex = i === w ? 0 : -1; });
+      paineis.querySelectorAll(".lp-semana").forEach(function (pn, i) {
+        var mostra = i === w;
+        if (mostra && pn.hidden && !semMovimento) { pn.classList.remove("a-vir-esq", "a-vir-dir"); void pn.offsetWidth; pn.classList.add(w === 1 ? "a-vir-dir" : "a-vir-esq"); }
+        pn.hidden = !mostra;
+      });
+      abas.style.setProperty("--w", w);
+      if (foco) abas.children[w + 1].focus();
+    }
+    abas.addEventListener("click", function (e) { var bt = e.target.closest(".lp-semanas__aba"); if (bt) verSemana([].indexOf.call(abas.querySelectorAll(".lp-semanas__aba"), bt)); });
+    abas.addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); verSemana(e.key === "ArrowRight" ? 1 : 0, true); } });
+    // Se esta semana já não tem dias livres (ex.: domingo à noite), abre na próxima.
+    verSemana(+paineis.children[0].dataset.livres ? 0 : 1);
+    var diaHoras = null;
+    function montarHoras() {
+      var dia = valorRadio(form, "dia");
+      if (dia === diaHoras) return;
+      var antes = diaHoras; diaHoras = dia;
+      var sel = valorRadio(form, "hora");
+      grelha.innerHTML = "";
+      grelha.classList.toggle("lp-horas--troca", antes !== null);
+      if (!dia) { grelha.innerHTML = '<p class="lp-horas__vazio">Escolhe primeiro o dia para veres as horas livres.</p>'; return; }
+      var n = 0;
+      PERIODOS.forEach(function (p) {
+        var horas = horasDoDia(dia).filter(function (m) { return m >= p[1] && m < p[2]; });
+        if (!horas.length) return;
+        var g = document.createElement("div"); g.className = "lp-horas__grupo";
+        g.innerHTML = '<p class="lp-horas__nome">' + p[0] + '</p><div class="lp-horas__lista"></div>';
+        var lista = g.querySelector(".lp-horas__lista");
+        horas.forEach(function (m) {
+          var ok = livre(dia, m);
+          var lab = document.createElement("label"); lab.className = "lp-hora" + (ok ? "" : " lp-hora--fora");
+          lab.style.setProperty("--i", n++);
+          lab.innerHTML = '<input type="radio" name="hora" value="' + m + '"' + (ok ? "" : " disabled") + (ok && String(m) === sel ? " checked" : "") + '><span>' + horaTxt(m) + '</span>';
+          if (!ok) lab.title = "Já não está livre";
+          lista.appendChild(lab);
+        });
+        grelha.appendChild(g);
+      });
+    }
+    function atualizar() {
+      montarHoras();
+      var dia = valorRadio(form, "dia"), hora = valorRadio(form, "hora");
+      var res = form.querySelector("[data-resumo]");
+      var novo = dia && hora ? frase(dia, +hora) : "";
+      var txt = novo ? novo.replace(/^./, function (c) { return c.toUpperCase(); }) : dia ? "Agora escolhe a hora" : "Escolhe um dia e uma hora";
+      if (res.dataset.txt === txt) return;
+      res.dataset.txt = txt;
+      res.classList.toggle("lp-quando__resumo--pronto", !!novo);
+      res.innerHTML = "";
+      var sp = document.createElement("span"); sp.textContent = txt;
+      if (!semMovimento) sp.className = "a-trocar";
+      res.appendChild(sp);
+    }
+    form._refazer = function () { diaHoras = undefined; atualizar(); };
+    // Riscar as horas que outras pessoas já marcaram.
+    lerOcupados().then(form._refazer);
+    form.addEventListener("change", function (e) {
+      var fs = e.target.closest("fieldset[aria-invalid]"); if (fs) fs.removeAttribute("aria-invalid");
+      erro(form, ""); atualizar();
+    });
+    atualizar();
+    form.addEventListener("submit", function (e) { e.preventDefault(); enviarPasso3(form); });
+    form.querySelector("[data-saltar]").addEventListener("click", function () { enviarPasso3(form, true); });
+  }
+
+  async function enviarPasso3(form, saltar) {
+    var lead = ss(CH_LEAD) || {};
+    if (!saltar) {
+      var dia = valorRadio(form, "dia"), hora = valorRadio(form, "hora");
+      var falta = [];
+      if (!dia) falta.push(form.querySelector('[data-obrigatorio="dia"]'));
+      if (!hora) falta.push(form.querySelector('[data-obrigatorio="hora"]'));
+      if (falta.length) {
+        falta.forEach(function (el) { el.setAttribute("aria-invalid", "true"); });
+        falta[0].querySelector("input").focus();
+        erro(form, !dia && !hora ? "Escolhe o dia e a hora que te dão mais jeito." : !dia ? "Falta escolher o dia." : "Falta escolher a hora.");
+        return;
+      }
+      var t = instante(dia, +hora);
+      var resposta = "";
+      var botao = form.querySelector('button[type="submit"]');
+      botaoAEnviar(botao);
+      var ok = false;
+      try {
+        if (TESTE) {
+          var lista = JSON.parse(localStorage.getItem("oddwork-pedidos-teste") || "[]");
+          var p = lista.find(function (x) { return x.id === lead.id; });
+          if (p) p.marcado_para = t.toISOString();
+          localStorage.setItem("oddwork-pedidos-teste", JSON.stringify(lista));
+          ok = true;
+        } else if (lead.id && URL_MARCAR) {
+          var r = await fetch(URL_MARCAR, {
+            method: "POST",
+            headers: { apikey: CFG.supabaseChave, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_id: lead.id, p_inicio: t.toISOString() }),
+          });
+          resposta = r.ok ? await r.json() : "";
+          ok = resposta === "ok";
+        }
+      } catch (e2) { ok = false; }
+      if (resposta === "ocupado") {
+        // Outra pessoa ficou com esta hora entretanto.
+        botao.disabled = false; botao.removeAttribute("aria-busy"); botao.classList.remove("a-enviar");
+        await lerOcupados(); form._refazer();
+        erro(form, "Essa hora acabou de ser marcada por outra pessoa. Escolhe outra, por favor.");
+        return;
+      }
+      await botaoFeito(botao);
+      lead.marcado = t.toISOString();
+      lead.marcadoGravado = ok;
+      if (window.oddworkEvento) window.oddworkEvento("marcou", { gravado: ok });
+      marcar("Schedule", {});
+    }
+    lead.passo = 3;
+    ss(CH_LEAD, lead);
     if (window.oddworkIr) window.oddworkIr(OBRIGADO); else location.href = OBRIGADO;
   }
 
@@ -337,7 +563,7 @@
 
   // ---------- Escolhas: o enchimento começa onde o dedo tocou ----------
   document.addEventListener("pointerdown", function (e) {
-    var lab = e.target.closest && e.target.closest(".lp-chips label");
+    var lab = e.target.closest && e.target.closest(".lp-chips label, .lp-dia, .lp-hora");
     if (!lab) return;
     var sp = lab.querySelector("span"), r = sp.getBoundingClientRect();
     sp.style.setProperty("--x", (e.clientX - r.left) + "px");

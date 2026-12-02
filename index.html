@@ -51,7 +51,7 @@
   </script>
   <link rel="preload" href="/assets/fontes/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/site.css?v=20261124d">
-  <link rel="stylesheet" href="/diagnostico/lp.css?v=20261124d">
+  <link rel="stylesheet" href="/diagnostico/lp.css?v=20261202a">
   <script>
     // Ecrã de carregamento: marca antes de pintar (1.ª visita da sessão = animação completa).
     (function (d) {
@@ -250,7 +250,7 @@
       <form class="lp-form" data-passo="2" novalidate hidden>
         <div class="lp-form__cabeca">
           <p class="lp-form__titulo" tabindex="-1">Recebido<span data-nome></span>! Só mais 4 perguntas</p>
-          <span class="lp-form__passo">Passo 2 de 2</span>
+          <span class="lp-form__passo">Passo 2 de 3</span>
         </div>
         <label class="campo"><span>Nome do negócio</span><input name="negocio" autocomplete="organization" maxlength="160"></label>
         <fieldset class="lp-chips">
@@ -270,8 +270,27 @@
         </fieldset>
         <label class="campo"><span>Website ou Instagram <small>(opcional)</small></span><input name="site" maxlength="200" placeholder="@onegocio ou onegocio.pt"></label>
         <p class="form__erro" role="alert" hidden></p>
-        <button class="botao botao--largo" type="submit">Enviar e escolher o horário</button>
+        <button class="botao botao--largo" type="submit">Continuar</button>
         <button class="link lp-form__saltar" type="button" data-saltar>Saltar este passo</button>
+      </form>
+      <form class="lp-form lp-quando" data-passo="3" novalidate hidden>
+        <div class="lp-form__cabeca">
+          <p class="lp-form__titulo" tabindex="-1">Quando te dá mais jeito falar?</p>
+          <span class="lp-form__passo">Passo 3 de 3</span>
+        </div>
+        <p class="lp-quando__sub">Escolhe uma das horas livres para os 20 minutos. Confirmamos contigo no WhatsApp.</p>
+        <fieldset class="lp-quando__grupo" data-obrigatorio="dia">
+          <legend>Dia</legend>
+          <div class="lp-dias" data-dias></div>
+        </fieldset>
+        <fieldset class="lp-quando__grupo" data-obrigatorio="hora">
+          <legend>Hora <small data-fuso-txt></small></legend>
+          <div class="lp-horas" data-horas></div>
+        </fieldset>
+        <p class="lp-quando__resumo" data-resumo aria-live="polite"><span>Escolhe um dia e uma hora</span></p>
+        <p class="form__erro" role="alert" hidden></p>
+        <button class="botao botao--largo" type="submit">Confirmar este horário</button>
+        <button class="link lp-form__saltar" type="button" data-saltar>Prefiro combinar pelo WhatsApp</button>
       </form>
 
       <div class="lp-form lp-form--feito" hidden>
@@ -328,7 +347,7 @@
   <script src="/config.js"></script>
   <script src="/cookies.js"></script>
   <script src="/anuncios.js"></script>
-  <script src="/diagnostico/lp.js?v=20261124d"></script>
+  <script src="/diagnostico/lp.js?v=20261202a"></script>
   <script type="module" src="/diagnostico/lp3d.js?v=20261124d"></script>
   <script type="module" src="/diagnostico/lp-queda.js?v=5"></script>
   <script type="module" src="/diagnostico/lp-voo.js?v=1"></script>
