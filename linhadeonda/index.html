@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Archivo:wdth,wght@125,800;125,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo-video.css?v=11">
+<link rel="stylesheet" href="estilo-video.css?v=12">
 <link rel="stylesheet" href="carregador-video.css">
 </head>
 <body>
@@ -31,7 +31,7 @@
 
 <!-- ============ Topo ============ -->
 <section class="hero" id="topo">
-  <video class="hero__video" muted loop playsinline autoplay preload="auto" poster="img/hero-poster.jpg" data-pc="img/hero.mp4?v=5" data-tel="img/hero-tel.mp4?v=2" data-poster-tel="img/hero-poster-tel.jpg" aria-hidden="true"></video>
+  <video class="hero__video" muted loop playsinline autoplay preload="auto" poster="img/hero-poster.jpg" data-pc="img/hero-pc.mp4?v=1" data-tel="img/hero-tel.mp4?v=3" data-poster-tel="img/hero-poster-tel.jpg?v=2" aria-hidden="true"></video>
   <script>/* Escolhe o vídeo certo (leve no telemóvel) e garante que arranca */(function(){var v=document.currentScript.previousElementSibling,t=matchMedia("(max-width: 700px)").matches;if(t)v.poster=v.dataset.posterTel;v.muted=true;v.defaultMuted=true;v.src=t?v.dataset.tel:v.dataset.pc;function p(){var r=v.play();if(r&&r.catch)r.catch(function(){});}p();v.addEventListener("canplay",p,{once:true});["touchstart","pointerdown","scroll","keydown"].forEach(function(e){addEventListener(e,function f(){if(v.paused)p();removeEventListener(e,f);},{passive:true});});document.addEventListener("visibilitychange",function(){if(!document.hidden&&v.paused)p();});})();</script>
   <div class="hero__onda" aria-hidden="true"><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path class="o1" d="M0 30 C 120 10 240 10 360 30 S 600 50 720 30 S 960 10 1080 30 S 1320 50 1440 30 V60 H0Z"/></svg><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path class="o2" d="M0 36 C 180 18 360 18 540 36 S 900 54 1080 36 S 1260 22 1440 36 V60 H0Z"/></svg></div>
 
@@ -47,6 +47,7 @@
 
   <div class="hero__corpo">
     <h1 class="titulo" aria-label="We're inspired by the ocean"><span class="linha">We're inspired</span><span class="linha">by the <em>ocean</em></span></h1>
+    <div class="hero__tel"><p>Surf lessons on the beaches of Matosinhos and Leça da Palmeira.</p><a class="botao botao--rosa" href="#marcar">Book a lesson</a></div>
   </div>
   <a class="hero__descer" href="#intro" aria-label="Scroll down"><span></span></a>
 </section>

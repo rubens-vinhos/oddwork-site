@@ -427,3 +427,27 @@ body.menu-aberto { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .hero__onda svg { animation: none; }
 }
+
+/* ---------- Topo no telemóvel (v12): o vídeo é deitado, por isso mostra-se inteiro numa janela 4:3
+   em baixo, a fundir-se com o escuro, e o texto fica por cima em fundo limpo ---------- */
+.hero__tel { display: none; }
+@media (max-width: 700px) {
+  .hero { grid-template-rows: auto auto auto; min-height: 0;
+    background: radial-gradient(140% 55% at 50% 100%, #1E4552 0%, rgba(30,69,82,0) 70%), var(--noite); }
+  .hero::before { background: linear-gradient(180deg, rgba(17,26,36,.0) 0%, rgba(17,26,36,0) 100%); }
+  .hero > .topo { grid-row: 1; }
+  .hero__corpo { grid-row: 2; flex-direction: column; align-items: flex-start; justify-content: center; padding: 3.2rem 1.25rem 2rem; }
+  .hero__video { position: relative; inset: auto; grid-row: 3; grid-column: 1 / -1; z-index: 0;
+    width: 100%; height: auto; aspect-ratio: 4 / 3; align-self: end; justify-self: stretch; object-fit: cover; object-position: 50% 50%;
+    transform: none; translate: none !important; will-change: clip-path;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%); mask-image: linear-gradient(180deg, transparent 0%, #000 22%);
+    animation: janela 1.8s .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes janela { from { clip-path: inset(18% 10% 8% 10% round 28px); opacity: 0; } 40% { opacity: 1; } to { clip-path: inset(0 0 0 0 round 0); opacity: 1; } }
+  .hero h1.titulo { font-size: clamp(2.4rem, 11.4vw, 3.3rem); line-height: 1; }
+  .hero__tel { display: block; margin-top: 1.3rem; animation: aparecer .9s 1.2s var(--ease) both; }
+  .hero__tel p { margin: 0 0 1.3rem; max-width: 22rem; font-size: 1.05rem; line-height: 1.5; color: rgba(255,255,255,.78); }
+  .hero__tel .botao { max-width: none; }
+  .hero__descer { display: none; }
+  .hero__onda { z-index: 2; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) { .hero__video { animation: none; } }
