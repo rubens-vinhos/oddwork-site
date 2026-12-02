@@ -2,5 +2,7 @@ User-agent: *
 Disallow: /obrigado.html
 Disallow: /painel.html
 Disallow: /p/
+Disallow: /linhadeonda/
+Disallow: /linhadeondapainel/
 
 Sitemap: https://theoddwork.com/sitemap.xml

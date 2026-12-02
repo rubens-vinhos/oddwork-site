@@ -1,0 +1,51 @@
+/* Ecrã de carregamento da Linha de Onda.
+   O anel rosa desenha-se, o "LØ" entra, uma onda corre por baixo e a barra enche.
+   Quando a página está pronta, o fundo desvanece e o símbolo voa até ao logo 3D do topo. */
+.carregador { display: none; }
+.a-carregar .carregador { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 1.1rem; }
+.a-revelar .carregador { pointer-events: none; }
+.a-carregar:not(.a-revelar) { overflow: hidden; }
+
+.carregador__fundo { position: absolute; inset: 0; background: radial-gradient(42rem 32rem at 50% 42%, #1B2836, #111A24 70%); transition: opacity 1s cubic-bezier(.4,0,.2,1) .15s; }
+.a-revelar .carregador__fundo { opacity: 0; }
+
+.carregador__simbolo { position: relative; width: clamp(7rem, 18vw, 9.5rem); overflow: visible;
+  filter: drop-shadow(0 0 34px rgba(245,157,170,.3)); animation: c-boiar 2.4s ease-in-out 1.3s infinite;
+  transition: transform 1.05s cubic-bezier(.65,0,.25,1), opacity .4s ease .65s; }
+.a-revelar .carregador__simbolo { animation: none; transform: translate(var(--tx,0px), var(--ty,0px)) scale(var(--s,1.3)); opacity: 0; }
+
+.carregador__aro, .carregador__anel { fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: c-desenhar 1s cubic-bezier(.65,0,.35,1) forwards; }
+.carregador__aro { stroke: #fff; stroke-width: 25; opacity: .9; animation-delay: .1s; }
+.carregador__anel { stroke: #F59DAA; stroke-width: 68; animation-delay: .25s; }
+.carregador__l { fill: #A3DBA9; transform-box: fill-box; transform-origin: 50% 100%; animation: c-l .7s cubic-bezier(.34,1.6,.5,1) .7s both; }
+.carregador__o { transform-box: fill-box; transform-origin: center; animation: c-o .8s cubic-bezier(.34,1.5,.5,1) .85s both; }
+.carregador__o circle { fill: none; stroke: #A3DBA9; stroke-width: 83; }
+.carregador__o polygon { fill: #A3DBA9; }
+
+.carregador__marca { position: relative; margin: .3rem 0 0; color: #F4F5F2; font: 900 clamp(1.05rem, 3vw, 1.3rem)/1 "Archivo", sans-serif; font-stretch: 125%; letter-spacing: .02em; text-transform: uppercase; animation: c-subir .7s cubic-bezier(.16,1,.3,1) 1.05s both; transition: opacity .3s, transform .4s; }
+.carregador__marca b { color: #F59DAA; }
+
+/* Onda a correr por baixo; enche-se de verde com o progresso */
+.carregador__onda { position: relative; width: 9rem; height: 14px; overflow: hidden; animation: c-subir .6s ease 1.15s both; transition: opacity .3s; }
+.carregador__onda svg { position: absolute; left: 0; top: 0; width: 200%; height: 100%; animation: c-correr 1.1s linear infinite; }
+.carregador__onda path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.carregador__onda .fundo path { stroke: rgba(255,255,255,.14); }
+.carregador__onda .cheia { position: absolute; inset: 0; width: calc(var(--p,0) * 100%); overflow: hidden; transition: width .35s ease; }
+.carregador__onda .cheia svg { width: 18rem; }
+.carregador__onda .cheia path { stroke: #A3DBA9; }
+
+.a-revelar .carregador__marca { opacity: 0; transform: translateY(-6px); }
+.a-revelar .carregador__onda { opacity: 0; }
+
+/* Enquanto o ecrã está por cima, o título do topo espera */
+.a-carregar:not(.a-revelar) .hero *, .a-carregar:not(.a-revelar) .hero *::after { animation-play-state: paused !important; }
+#palco { transition: opacity .6s ease .55s; }
+.a-carregar:not(.a-revelar) #palco { opacity: 0; }
+
+@keyframes c-desenhar { to { stroke-dashoffset: 0; } }
+@keyframes c-l { from { opacity: 0; transform: translateY(60%) scaleY(.4); } to { opacity: 1; transform: none; } }
+@keyframes c-o { from { opacity: 0; transform: scale(.2) rotate(-140deg); } to { opacity: 1; transform: none; } }
+@keyframes c-subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes c-boiar { 0%,100% { translate: 0 0; rotate: 0deg; } 50% { translate: 0 -6px; rotate: -3deg; } }
+@keyframes c-correr { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .carregador { display: none !important; } #palco { opacity: 1 !important; } }

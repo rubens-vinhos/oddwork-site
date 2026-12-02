@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book a lesson · Linha de Onda</title>
+<meta name="description" content="Book a surf lesson in Matosinhos or Leça da Palmeira with Linha de Onda.">
+<link rel="icon" href="img/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="marcar.css?v=4">
+</head>
+<body>
+<header class="barra">
+  <a class="barra__marca" href="index.html"><img src="img/icone.png" alt=""><span>LINHA DE ONDA</span></a>
+  <a class="barra__voltar" href="index.html">Back to site</a>
+</header>
+
+<main class="marcar">
+  <!-- Ecrã 1: escolher tudo num só sítio -->
+  <section id="escolher" aria-labelledby="t-escolher">
+    <h1 id="t-escolher">Book a lesson</h1>
+    <p class="intro">Choose a lesson, a day and a time. Board and wetsuit included.</p>
+
+    <div class="parte">
+      <h2>1. Lesson</h2>
+      <div class="tipos" id="tipos" role="radiogroup" aria-label="Lesson"></div>
+      <p class="nota">Packs, camps, groups and vouchers: <a href="index.html#contacto">send us a message</a>.</p>
+    </div>
+
+    <div class="parte">
+      <h2 id="t-dia">2. Day</h2>
+      <div class="dias-nav">
+        <button type="button" class="seta" data-dias="-1" aria-label="Previous week">‹</button>
+        <div class="dias" id="dias" role="radiogroup" aria-labelledby="t-dia"></div>
+        <button type="button" class="seta" data-dias="1" aria-label="Next week">›</button>
+      </div>
+      <p class="legenda"><span>Spots free</span><span class="pouco">Almost full</span></p>
+    </div>
+
+    <div class="parte">
+      <h2 id="t-hora">3. Time</h2>
+      <div class="horas" id="horas" role="radiogroup" aria-labelledby="t-hora"></div>
+      <div class="local" id="local-privada" hidden>
+        <p class="rotulo">Beach</p>
+        <div class="escolha"><label><input type="radio" name="local" value="mat" checked><span>Matosinhos</span></label><label><input type="radio" name="local" value="leca"><span>Leça da Palmeira</span></label></div>
+      </div>
+    </div>
+
+    <div class="parte">
+      <h2 id="t-pp">4. People</h2>
+      <div class="pessoas">
+        <div class="contador" role="group" aria-labelledby="t-pp">
+          <button type="button" data-pp="-1" aria-label="One less">−</button>
+          <output class="n-pessoas" aria-live="polite">1</output>
+          <button type="button" data-pp="1" aria-label="One more">+</button>
+        </div>
+        <small class="ajuda pp-ajuda"></small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ecrã 2: dados -->
+  <section id="dados" hidden aria-labelledby="t-dados">
+    <button type="button" class="mudar" id="mudar">← Change lesson or time</button>
+    <h1 id="t-dados" tabindex="-1">Almost done</h1>
+    <div class="cartao-resumo" id="cartao-resumo"></div>
+    <form id="form" novalidate>
+      <div class="campo">
+        <span class="rotulo" id="t-pp2">People</span>
+        <div class="pessoas">
+          <div class="contador" role="group" aria-labelledby="t-pp2">
+            <button type="button" data-pp="-1" aria-label="One less">−</button>
+            <output class="n-pessoas" aria-live="polite">1</output>
+            <button type="button" data-pp="1" aria-label="One more">+</button>
+          </div>
+          <small class="ajuda pp-ajuda"></small>
+        </div>
+      </div>
+      <div class="campo"><label class="rotulo" for="nome">Name</label><input id="nome" name="nome" autocomplete="name" required><small class="erro" data-erro="nome"></small></div>
+      <div class="duas">
+        <div class="campo"><label class="rotulo" for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required><small class="erro" data-erro="email"></small></div>
+        <div class="campo"><label class="rotulo" for="tel">Phone (WhatsApp)</label><input id="tel" name="tel" type="tel" autocomplete="tel" placeholder="+351 …" required><small class="erro" data-erro="tel"></small></div>
+      </div>
+      <div class="campo">
+        <span class="rotulo">Have you surfed before?</span>
+        <div class="escolha">
+          <label><input type="radio" name="nivel" value="zero" checked><span>First time</span></label>
+          <label><input type="radio" name="nivel" value="algumas"><span>A few lessons</span></label>
+          <label><input type="radio" name="nivel" value="apanha"><span>I catch waves</span></label>
+        </div>
+      </div>
+      <div class="campo" id="campo-recolha" hidden>
+        <label class="rotulo" for="recolha">Pick-up place</label>
+        <input id="recolha" name="recolha" autocomplete="street-address" placeholder="Hotel or address in Porto / Matosinhos">
+      </div>
+      <div class="campo">
+        <span class="rotulo">How would you like to pay?</span>
+        <div class="escolha">
+          <label><input type="radio" name="metodo" value="mbway" checked><span>MB WAY</span></label>
+          <label><input type="radio" name="metodo" value="transferencia"><span>Bank transfer</span></label>
+          <label><input type="radio" name="metodo" value="dinheiro"><span>At the school</span></label>
+        </div>
+        <small class="ajuda">Nothing is charged now. We send the payment details after confirming.</small>
+      </div>
+      <div class="campo">
+        <label class="rotulo" for="nota">Anything we should know? <em>(optional)</em></label>
+        <textarea id="nota" name="nota" rows="2" placeholder="Kids’ ages, injuries, wetsuit sizes…"></textarea>
+      </div>
+      <p class="nota">If the sea isn’t safe we cancel and you choose a new day, free of charge.</p>
+    </form>
+  </section>
+
+  <!-- Ecrã 3: confirmação -->
+  <section class="feito" id="feito" hidden tabindex="-1" aria-labelledby="feito-t">
+    <div class="feito__onda" aria-hidden="true"><svg viewBox="0 0 120 40"><path d="M0 26c15 0 15-14 30-14s15 14 30 14 15-14 30-14 15 14 30 14"/></svg></div>
+    <h2 id="feito-t">You’re booked in!</h2>
+    <p id="feito-txt"></p>
+    <dl class="feito__dados" id="feito-dados"></dl>
+    <p class="nota">Bring a swimsuit, a towel and sunscreen. We provide the board and wetsuit.</p>
+    <div class="acoes">
+      <a class="btn btn--linha" href="index.html">Back to site</a>
+      <a class="btn btn--escuro" href="marcar.html">Book another lesson</a>
+    </div>
+  </section>
+
+  <p class="demo">Demo: bookings are saved in this browser only. <a href="/linhadeondapainel/">Open the school panel</a></p>
+</main>
+
+<!-- Barra fixa com o resumo e o botão principal -->
+<div class="fixa" id="fixa">
+  <div class="fixa__dentro">
+    <div class="fixa__txt"><b id="f-tit">Pick a time</b><small id="f-sub"></small></div>
+    <span class="fixa__total" id="f-total"></span>
+    <button type="button" class="btn btn--escuro" id="f-btn" disabled>Continue</button>
+  </div>
+</div>
+
+<script src="reservas-dados.js?v=3"></script>
+<script src="marcar.js?v=4"></script>
+</body>
+</html>

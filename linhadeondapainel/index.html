@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<base href="/linhadeonda/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Painel · Linha de Onda</title>
+<link rel="icon" href="img/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css?v=2">
+</head>
+<body>
+<div class="app">
+  <nav class="lado" aria-label="Secções do painel">
+    <a class="lado__marca" href="index.html" title="Ver o site"><img src="img/icone.png" alt=""><span>Linha de Onda<small>Painel</small></span></a>
+    <div class="lado__abas" id="abas"></div>
+    <a class="lado__site" href="marcar.html" target="_blank" rel="noopener">Abrir a página de marcação</a>
+  </nav>
+
+  <main class="conteudo">
+    <div class="demo" role="note">
+      <span><b>Modo demonstração:</b> dados de exemplo guardados só neste browser. Nenhum aviso é enviado de verdade.</span>
+      <button type="button" class="btn btn--mini" data-a="repor">Repor dados de exemplo</button>
+    </div>
+    <div id="vista" tabindex="-1"></div>
+  </main>
+</div>
+<nav class="baixo" id="abas-baixo" aria-label="Secções do painel"></nav>
+
+<dialog id="folha" class="folha" aria-labelledby="folha-t"><div id="folha-c"></div></dialog>
+<dialog id="modal" class="modal" aria-labelledby="modal-t"><form method="dialog" id="modal-f" novalidate></form></dialog>
+<div class="aviso-rapido" id="toast" role="status" aria-live="polite"></div>
+
+<script src="reservas-dados.js?v=3"></script>
+<script src="painel.js?v=3"></script>
+</body>
+</html>
