@@ -334,3 +334,103 @@ h1 em .letra { text-shadow: none; }
   .reservar__tipos button { flex: 1; padding: .6rem .4rem; font-size: .84rem; }
   .reservar__tipos button small { display: none; }
 }
+
+/* ================= Telemóvel + animações (v10) ================= */
+/* Entrada do vídeo: aproxima devagar como quem entra na água */
+.hero__video { will-change: transform; animation: mergulho 2.6s cubic-bezier(.2,.7,.1,1) both; }
+@keyframes mergulho { from { transform: scale(1.22); filter: brightness(.55) saturate(.8); } to { transform: scale(1.03); filter: none; } }
+@media (max-width: 700px) { .hero__video { object-position: 58% 50%; } }
+
+/* Onda a fechar o vídeo, em duas camadas que correm em sentidos opostos */
+.hero__onda { position: absolute; left: 0; right: 0; bottom: -1px; height: clamp(26px, 4vw, 54px); z-index: 1; pointer-events: none; overflow: hidden; }
+.hero__onda svg { position: absolute; bottom: 0; left: 0; width: 200%; height: 100%; }
+.hero__onda path { fill: var(--papel); }
+.hero__onda svg:first-child { opacity: .45; animation: mar-a 9s linear infinite; }
+.hero__onda svg:last-child { animation: mar-b 13s linear infinite; }
+@keyframes mar-a { to { transform: translateX(-50%); } }
+@keyframes mar-b { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.hero__descer { bottom: calc(clamp(26px, 4vw, 54px) + 1rem); z-index: 2; }
+
+/* Topo: entra a deslizar e fica fixo (escuro) quando se desce */
+.topo > * { animation: topo-entra .8s var(--ease) both; }
+.topo > *:nth-child(2) { animation-delay: .08s; } .topo > *:nth-child(3) { animation-delay: .16s; } .topo > *:nth-child(4) { animation-delay: .24s; } .topo > *:nth-child(5) { animation-delay: .32s; }
+@keyframes topo-entra { from { opacity: 0; transform: translateY(-18px); } }
+.topo.fixo { position: fixed; top: 0; left: 0; right: 0; z-index: 30; padding-top: .7rem; padding-bottom: .7rem; background: rgba(17,26,36,.82); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 10px 30px -18px rgba(0,0,0,.6); animation: topo-desce .45s var(--ease) both; }
+.topo.fixo > * { animation: none; }
+@keyframes topo-desce { from { transform: translateY(-100%); } }
+.topo.fixo .topo__marca img { width: 34px; height: 34px; }
+
+/* Botão de menu (aparece quando o menu do topo esconde) */
+.topo__abrir { display: none; position: relative; width: 42px; height: 42px; flex: none; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); cursor: pointer; z-index: 41; }
+.topo__abrir span { position: absolute; left: 12px; right: 12px; height: 2px; border-radius: 2px; background: #fff; transition: transform .4s var(--ease), top .4s var(--ease); }
+.topo__abrir span:first-child { top: 16px; } .topo__abrir span:last-child { top: 24px; }
+.topo__abrir[aria-expanded="true"] span:first-child { top: 20px; transform: rotate(45deg); }
+.topo__abrir[aria-expanded="true"] span:last-child { top: 20px; transform: rotate(-45deg); }
+@media (max-width: 1240px) { .topo__abrir { display: block; } }
+
+/* Menu em ecrã inteiro: o fundo sobe como uma onda e os links entram um a um */
+.menu-tel { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: center; gap: 2rem; padding: 6rem clamp(1.5rem, 6vw, 4rem) 3rem; background: var(--noite); color: #fff;
+  clip-path: circle(0% at calc(100% - 42px) 42px); transition: clip-path .7s cubic-bezier(.7,0,.2,1); }
+.menu-tel.aberto { clip-path: circle(150% at calc(100% - 42px) 42px); }
+.menu-tel nav { display: flex; flex-direction: column; gap: .2rem; }
+.menu-tel nav a { font: 800 clamp(1.9rem, 8vw, 3rem)/1.15 "Plus Jakarta Sans", sans-serif; letter-spacing: -.02em; text-decoration: none; color: #fff;
+  opacity: 0; transform: translateY(40px); transition: opacity .5s var(--ease), transform .6s var(--ease), color .2s; }
+.menu-tel.aberto nav a { opacity: 1; transform: none; transition-delay: calc(.25s + var(--i) * .05s); }
+.menu-tel nav a:hover, .menu-tel nav a:focus-visible { color: var(--rosa); }
+.menu-tel__marcar { align-self: flex-start; opacity: 0; transform: translateY(20px); transition: opacity .5s .7s, transform .6s .7s var(--ease); }
+.menu-tel.aberto .menu-tel__marcar { opacity: 1; transform: none; }
+body.menu-aberto { overflow: hidden; }
+.hero { z-index: 30; } /* o topo fixo vive dentro do hero e tem de ficar por cima das secções */
+.menu-tel__fechar { position: absolute; top: 1rem; right: clamp(1rem, 4vw, 3.5rem); width: 46px; height: 46px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 1.6rem; line-height: 1; cursor: pointer; transform: rotate(-90deg); opacity: 0; transition: transform .6s .3s var(--ease), opacity .4s .3s; }
+.menu-tel.aberto .menu-tel__fechar { transform: none; opacity: 1; }
+
+/* Títulos das secções: cada palavra sobe por trás de uma máscara */
+.masc { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.pal { display: inline-block; transform: translateY(110%) rotate(6deg); transform-origin: 0 100%; transition: transform 1s cubic-bezier(.2,.9,.2,1) calc(var(--w) * 70ms); }
+.titulo.mostra .pal { transform: none; }
+.js h2.titulo::after { animation: none; width: 0; transition: width 1.1s cubic-bezier(.6,0,.2,1) .45s; }
+.js h2.titulo.mostra::after { width: 46%; }
+
+/* Fotos: cortina que abre de baixo para cima e imagem que assenta */
+.js .revela.foto-revela { opacity: 1; transform: none; clip-path: inset(100% 0 0 0 round var(--raio)); transition: clip-path 1.25s cubic-bezier(.7,0,.2,1) var(--atraso, 0s); }
+.js .revela.foto-revela.visivel { clip-path: inset(0 0 0 0 round var(--raio)); }
+.js .foto-revela img { transform: scale(1.3); transition: transform 1.8s cubic-bezier(.2,.8,.2,1) var(--atraso, 0s); }
+.js .foto-revela.visivel img { transform: scale(1); }
+.js .sitio.foto-revela.visivel:hover img { transform: scale(1.06); }
+
+/* Entradas mais marcadas para blocos e cartões */
+.js .revela:not(.foto-revela) { transform: translateY(46px); transition: opacity 1s var(--ease), transform 1.1s cubic-bezier(.2,.9,.2,1); transition-delay: var(--atraso, 0s); }
+.js .cartao.revela:not(.visivel) { transform: translateY(70px) scale(.94) rotate(-1.5deg); }
+.js .revela.visivel:not(.foto-revela) { transform: none; }
+
+/* Paralaxe no fundo da competição */
+[data-paralaxe] img { will-change: transform; transform: translateY(var(--py, 0)) scale(1.15); }
+
+/* ---------- Telemóvel ---------- */
+@media (max-width: 700px) {
+  .hero h1.titulo { font-size: clamp(2.5rem, 11vw, 3.2rem); }
+  .hero__corpo { padding-bottom: calc(clamp(26px, 4vw, 54px) + 5.5rem); }
+  .intro__foto img, .equipa__foto img { aspect-ratio: 4 / 3; }
+  .bloco { padding-top: 3.8rem; padding-bottom: 3.8rem; }
+  .whats { width: 50px; height: 50px; right: .9rem; bottom: .9rem; }
+  .whats svg { width: 24px; height: 24px; }
+  .botao { max-width: calc(100% - 56px); }
+}
+@media (max-width: 560px) {
+  .topo { gap: .5rem; padding-top: 1rem; }
+  .topo__lingua { gap: .5rem; }
+  .topo .onda-botao { padding: .55rem .85rem; font-size: .78rem; }
+  /* aulas em carrossel para não serem 8 ecrãs seguidos */
+  .cartoes { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; gap: .8rem; margin: 0 -1rem; padding: 0 1rem 1rem; scrollbar-width: none; }
+  .cartoes::-webkit-scrollbar { display: none; }
+  .cartoes > .cartao { flex: 0 0 78%; scroll-snap-align: start; }
+  .js .cartoes .cartao.revela { opacity: 1; transform: none; }
+  .js .cartoes { animation: none; }
+  .js .cartoes.visivel-grupo .cartao { animation: cartao-entra .9s cubic-bezier(.2,.9,.2,1) both; }
+  .js .cartoes.visivel-grupo .cartao:nth-child(2) { animation-delay: .1s; } .js .cartoes.visivel-grupo .cartao:nth-child(3) { animation-delay: .2s; }
+  @keyframes cartao-entra { from { opacity: 0; transform: translateX(60px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pal { transform: none !important; } .js .revela.foto-revela { clip-path: none !important; } .js .foto-revela img { transform: none !important; }
+  .js h2.titulo::after { width: 46%; } .menu-tel { transition: none; } .hero__onda svg { animation: none; }
+}

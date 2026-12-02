@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Archivo:wdth,wght@125,800;125,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo-video.css?v=9">
+<link rel="stylesheet" href="estilo-video.css?v=10">
 <link rel="stylesheet" href="carregador-video.css">
 </head>
 <body>
@@ -31,7 +31,9 @@
 
 <!-- ============ Topo ============ -->
 <section class="hero" id="topo">
-  <video class="hero__video" autoplay muted loop playsinline preload="auto" poster="img/hero-poster.jpg" aria-hidden="true"><source src="img/hero.mp4?v=4" type="video/mp4"></video>
+  <video class="hero__video" muted loop playsinline autoplay preload="auto" poster="img/hero-poster.jpg" data-pc="img/hero.mp4?v=5" data-tel="img/hero-tel.mp4?v=1" data-poster-tel="img/hero-poster-tel.jpg" aria-hidden="true"></video>
+  <script>/* Escolhe o vídeo certo (leve no telemóvel) e garante que arranca */(function(){var v=document.currentScript.previousElementSibling,t=matchMedia("(max-width: 700px)").matches;if(t)v.poster=v.dataset.posterTel;v.muted=true;v.defaultMuted=true;v.src=t?v.dataset.tel:v.dataset.pc;function p(){var r=v.play();if(r&&r.catch)r.catch(function(){});}p();v.addEventListener("canplay",p,{once:true});["touchstart","pointerdown","scroll","keydown"].forEach(function(e){addEventListener(e,function f(){if(v.paused)p();removeEventListener(e,f);},{passive:true});});document.addEventListener("visibilitychange",function(){if(!document.hidden&&v.paused)p();});})();</script>
+  <div class="hero__onda" aria-hidden="true"><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path class="o1" d="M0 30 C 120 10 240 10 360 30 S 600 50 720 30 S 960 10 1080 30 S 1320 50 1440 30 V60 H0Z"/></svg><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path class="o2" d="M0 36 C 180 18 360 18 540 36 S 900 54 1080 36 S 1260 22 1440 36 V60 H0Z"/></svg></div>
 
   <header class="topo">
     <a class="topo__marca" href="#topo"><img src="img/icone.png" alt="" width="40" height="40"><span>LINHA DE<br>ONDA</span></a>
@@ -40,6 +42,7 @@
     </nav>
     <div class="topo__lingua" role="group" aria-label="Language"><button type="button" lang="en" aria-pressed="true" title="English"><svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><clipPath id="uk-c"><path d="M30 15h30v15zv15H0zH0V0zV0h30z"/></clipPath><path d="M0 0v30h60V0z" fill="#012169"/><path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0l60 30m0-30L0 30" clip-path="url(#uk-c)" stroke="#C8102E" stroke-width="4"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></svg><span class="so-leitor">English</span></button><button type="button" lang="pt" aria-pressed="false" title="Português"><svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="12" height="20" fill="#046A38"/><rect x="12" width="18" height="20" fill="#DA291C"/><circle cx="12" cy="10" r="4.6" fill="none" stroke="#FFE000" stroke-width="1.4"/><path d="M9.8 7.4h4.4v3.6a2.2 2.2 0 0 1-4.4 0z" fill="#fff" stroke="#DA291C" stroke-width=".6"/></svg><span class="so-leitor">Português</span></button><button type="button" lang="de" aria-pressed="false" title="Deutsch"><svg viewBox="0 0 5 3" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#DD0000"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg><span class="so-leitor">Deutsch</span></button></div>
     <a class="onda-botao" href="#marcar"><span>Book a lesson</span></a>
+    <button type="button" class="topo__abrir" aria-expanded="false" aria-controls="menu-tel" aria-label="Open menu"><span></span><span></span></button>
   </header>
 
   <div class="hero__corpo">
@@ -47,6 +50,12 @@
   </div>
   <a class="hero__descer" href="#intro" aria-label="Scroll down"><span></span></a>
 </section>
+
+<div class="menu-tel" id="menu-tel" hidden>
+  <button type="button" class="menu-tel__fechar" aria-label="Close menu">×</button>
+  <nav aria-label="Menu"><a href="#aulas" style="--i:0">Surf Lessons</a><a href="#competicao" style="--i:1">Performance</a><a href="#aulas" style="--i:2">Prices</a><a href="#aulas" style="--i:3">Surf Camps</a><a href="#aulas" style="--i:4">Summer Camp</a><a href="#equipa" style="--i:5">About us</a><a href="#equipa" style="--i:6">Teachers</a><a href="#contacto" style="--i:7">Contact</a></nav>
+  <a class="botao botao--rosa menu-tel__marcar" href="#marcar">Book a lesson</a>
+</div>
 
 <!-- ============ Marcar aula (rápido) ============ -->
 <section class="bloco bloco--claro reservar" id="marcar" aria-labelledby="reservar-t">
@@ -81,14 +90,14 @@
     <p class="intro__frase">We’ve been doing this forever.<br>The sea is our life.<br>We love it. We are crazy about it.<br>All we want is to spread this passion.</p>
     <a class="botao botao--escuro" href="#marcar">Book a lesson. Check out the options.</a>
   </div>
-  <figure class="intro__foto revela">
+  <figure class="intro__foto revela foto-revela">
     <img src="img/surf-meninas-tratada.jpg" alt="Surf students entering the sea with their Linha de Onda coach" loading="lazy">
   </figure>
 </section>
 
 <!-- ============ Equipa ============ -->
 <section class="bloco bloco--claro equipa" id="equipa">
-  <figure class="equipa__foto revela">
+  <figure class="equipa__foto revela foto-revela">
     <img src="img/who-we-are-rect.jpg" alt="Linha de Onda - Surf school" loading="lazy">
   </figure>
   <div class="equipa__texto revela">
@@ -105,7 +114,7 @@
 
 <!-- ============ Competição ============ -->
 <section class="bloco bloco--noite competicao" id="competicao">
-  <div class="competicao__fundo" aria-hidden="true"><img src="img/bodyboard-tubo-tratada.jpg" alt="" loading="lazy"></div>
+  <div class="competicao__fundo" data-paralaxe aria-hidden="true"><img src="img/bodyboard-tubo-tratada.jpg" alt="" loading="lazy"></div>
   <div class="competicao__texto revela">
     <h2 class="titulo">Evolution.<br>Competition.</h2>
     <p>Some people remember these experiences forever. Others become addicted… That’s why, beyond the one time events, we have our own competition teams. We taught national champions, we won the Portuguese Bodyboard Cup.</p>
@@ -182,8 +191,8 @@
 <section class="bloco bloco--claro onde">
   <div class="cabeca revela"><h2 class="titulo">Where we are</h2></div>
   <div class="onde__lista">
-    <a class="sitio revela" href="https://www.google.com/maps/search/Praia+de+Matosinhos" target="_blank" rel="noopener"><img src="img/matosinhos-rect.jpg" alt="Matosinhos" loading="lazy"><span class="sitio__nome">Matosinhos</span><span class="sitio__mais">See +</span></a>
-    <a class="sitio revela" href="https://www.google.com/maps/search/Praia+de+Leça+da+Palmeira" target="_blank" rel="noopener"><img src="img/leca-palmeira-hd.jpg" alt="Leça da Palmeira" loading="lazy"><span class="sitio__nome">Leça da Palmeira</span><span class="sitio__mais">See +</span></a>
+    <a class="sitio revela foto-revela" href="https://www.google.com/maps/search/Praia+de+Matosinhos" target="_blank" rel="noopener"><img src="img/matosinhos-rect.jpg" alt="Matosinhos" loading="lazy"><span class="sitio__nome">Matosinhos</span><span class="sitio__mais">See +</span></a>
+    <a class="sitio revela foto-revela" href="https://www.google.com/maps/search/Praia+de+Leça+da+Palmeira" target="_blank" rel="noopener"><img src="img/leca-palmeira-hd.jpg" alt="Leça da Palmeira" loading="lazy"><span class="sitio__nome">Leça da Palmeira</span><span class="sitio__mais">See +</span></a>
   </div>
 </section>
 
@@ -248,7 +257,7 @@
 
 <a class="whats" href="https://wa.me/351934613039" target="_blank" rel="noopener" aria-label="Book your lesson on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3Z"/></svg></a>
 
-<script src="site-video.js?v=5" defer></script>
+<script src="site-video.js?v=7" defer></script>
 <script src="reservas-dados.js?v=3" defer></script>
 <script src="reserva-rapida.js?v=1" defer></script>
 </body>
