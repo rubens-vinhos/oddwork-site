@@ -32,6 +32,7 @@ async function carregarTudo() {
     pedir(sb.from("botzap_motor").select("*").eq("id", 1).maybeSingle()),
   ]);
   desenharEstado();
+  desenharAviso();
   desenharContactos();
 }
 
@@ -57,6 +58,23 @@ function desenharEstado() {
   $("ligar").className = def.ligado ? "fantasma" : "";
   const f = $("def");
   if (!f.contains(document.activeElement)) for (const i of f.querySelectorAll("input")) i.value = def[i.name];
+}
+
+// Avisa quando é preciso acrescentar contactos à planilha.
+function desenharAviso() {
+  const naFila = leads.filter((l) => l.estado === "fila").length;
+  const incompletos = leads.filter((l) => l.estado === "novo" && l.erro?.startsWith("Falta")).length;
+  const porDia = Math.max(def.limite_novos, 1);
+  const dias = Math.ceil(naFila / porDia);
+  const ultimo = Math.max(0, ...leads.map((l) => Date.parse(l.criado_em) || 0));
+  const parado = ultimo ? Math.floor((Date.now() - ultimo) / 86400000) : 0;
+  const avisos = [];
+  if (!naFila) avisos.push("Não há contactos na fila. Acrescentem à planilha BOTZAP LEADS.");
+  else if (dias <= 2) avisos.push(`A lista está a acabar: ${naFila} na fila, dá para ${dias} ${dias === 1 ? "dia" : "dias"}. Acrescentem à planilha.`);
+  if (incompletos) avisos.push(`${incompletos} contactos incompletos (ver "Com problema").`);
+  if (parado >= 7) avisos.push(`Sem contactos novos há ${parado} dias.`);
+  $("stock").textContent = avisos.join(" ");
+  $("stock").hidden = !avisos.length;
 }
 
 $("ligar").onclick = async () => {
@@ -140,7 +158,7 @@ $("jafeitos").onclick = async () => {
 
 // ---------- contactos ----------
 const NOMES = { novo: "Por enviar", fila: "Na fila", a_enviar: "A enviar (confirmar no telemóvel)", enviado: "Enviado", respondeu: "Respondeu", falhou: "Falhou (confirmar no telemóvel)", sem_whatsapp: "Sem WhatsApp" };
-const PROBLEMA = ["a_enviar", "falhou", "sem_whatsapp"];
+const PROBLEMA = ["novo", "a_enviar", "falhou", "sem_whatsapp"];
 
 function desenharContactos() {
   const f = $("filtro").value;
@@ -155,8 +173,10 @@ function desenharContactos() {
         l.erro,
       ].filter(Boolean).join(" · ") }));
     if (l.estado === "fila") {
+      li.append(el("details", {}, el("summary", { textContent: "Ver mensagem" }), el("p", { className: "nota mensagem", textContent: l.mensagem ?? "" })));
       li.append(el("button", { className: "fantasma", textContent: "Tirar da fila", onclick: async () => {
-        await pedir(sb.from("botzap_leads").delete().eq("id", l.id).eq("estado", "fila"));
+        // Não se apaga: a planilha voltaria a juntá-lo.
+        await pedir(sb.from("botzap_leads").update({ estado: "novo", erro: "Retirado no painel" }).eq("id", l.id).eq("estado", "fila"));
         await carregarTudo();
       } }));
     }
