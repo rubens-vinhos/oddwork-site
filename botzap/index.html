@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>BotZap · Oddwork</title>
+  <link rel="stylesheet" href="botzap.css">
+</head>
+<body>
+  <header>
+    <h1>BotZap <span>Oddwork</span></h1>
+    <button id="sair" class="fantasma" hidden>Sair</button>
+  </header>
+
+  <form id="entrar" class="cartao" hidden>
+    <p>Mesmo email e senha do painel.</p>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <button>Entrar</button>
+  </form>
+  <p id="aviso" role="status"></p>
+
+  <main id="app" hidden>
+    <section class="cartao">
+      <p id="motor"></p>
+      <p id="hoje"></p>
+      <button id="ligar"></button>
+    </section>
+
+    <section class="cartao">
+      <h2>Adicionar contactos</h2>
+      <p class="nota">Uma linha por negócio: <b>negocio; telefone; cidade; modalidade; observacao</b>. A observação é uma frase sobre as avaliações deles.</p>
+      <input id="ficheiro" type="file" accept=".csv,.txt,.tsv">
+      <textarea id="lista" rows="5" placeholder="Surf X; 912 345 678; Matosinhos; surf; Os alunos falam muito da paciência dos professores."></textarea>
+      <label>Abordagem<select id="modelo"></select></label>
+      <div class="linha">
+        <button id="ver">Pré-visualizar</button>
+        <button id="jafeitos" class="fantasma">Marcar como já contactados</button>
+      </div>
+      <div id="previa"></div>
+      <button id="fila" hidden>Enviar (pôr na fila)</button>
+    </section>
+
+    <section class="cartao">
+      <h2>Contactos</h2>
+      <select id="filtro">
+        <option value="">Todos</option>
+        <option value="fila">Na fila</option>
+        <option value="enviado">Enviados</option>
+        <option value="respondeu">Responderam</option>
+        <option value="problema">Com problema</option>
+      </select>
+      <ul id="contactos"></ul>
+    </section>
+
+    <details class="cartao">
+      <summary>Mensagens (abordagens)</summary>
+      <p class="nota">Variáveis: {saudacao} {negocio} {cidade} {modalidade} {observacao}</p>
+      <div id="modelos"></div>
+      <button id="novomodelo" class="fantasma">Nova abordagem</button>
+    </details>
+
+    <details class="cartao">
+      <summary>Limites</summary>
+      <form id="def">
+        <label>1.ªs mensagens por dia (máx. 15)<input name="limite_novos" type="number" min="0" max="15" required></label>
+        <label>Seguimentos por dia (máx. 10)<input name="limite_seguimentos" type="number" min="0" max="10" required></label>
+        <label>Pausa mínima, minutos<input name="pausa_min" type="number" min="3" required></label>
+        <label>Pausa máxima, minutos<input name="pausa_max" type="number" min="3" required></label>
+        <label>Das (hora)<input name="hora_inicio" type="number" min="8" max="20" required></label>
+        <label>Às (hora)<input name="hora_fim" type="number" min="9" max="20" required></label>
+        <button>Guardar</button>
+      </form>
+    </details>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+  <script src="../config.js"></script>
+  <script type="module" src="botzap.js"></script>
+</body>
+</html>
