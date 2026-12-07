@@ -2,7 +2,7 @@
 
 export const NUMERO_ODDWORK = "351937298166";
 // Tetos fixos: nem o painel os consegue ultrapassar.
-export const TETO = { novos: 15, seguimentos: 10, pausaMin: 3 };
+export const TETO = { total: 25, novos: 25, seguimentos: 10, pausaMin: 3 };
 export const DIAS_SEGUIMENTO = 4;
 
 export function normalizarTelefone(valor) {
@@ -113,6 +113,7 @@ export function escolherEnvio(leads, def, data, sorte = Math.random) {
   if (!dentroDoHorario(data, def)) return { motivo: "Fora do horário" };
   const feitos = contarHoje(leads, data);
   const sortear = (lista) => lista[Math.floor(sorte() * lista.length)];
+  if (feitos.novos + feitos.seguimentos >= TETO.total) return { motivo: "Limite de hoje atingido" };
 
   const fila = leads.filter((l) => l.estado === "fila");
   if (fila.length && feitos.novos < Math.min(def.limite_novos, TETO.novos)) {

@@ -1,4 +1,5 @@
 import { contarHoje, lerLista, preencher } from "./regras.js";
+import { compor } from "./compor.js";
 
 const CFG = window.ODDWORK;
 const sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseChave);
@@ -40,7 +41,8 @@ async function carregarModelos() {
   modelos = await pedir(sb.from("botzap_modelos").select("*").order("id"));
   const primeiras = modelos.filter((m) => m.tipo === "primeira" && m.ativo);
   $("modelo").replaceChildren(
-    el("option", { value: "", textContent: "Alternar entre todas" }),
+    el("option", { value: "auto", textContent: "Automática, adaptada a cada negócio" }),
+    el("option", { value: "", textContent: "Alternar entre os modelos" }),
     ...primeiras.map((m) => el("option", { value: m.id, textContent: m.nome })));
   $("modelos").replaceChildren(...modelos.map(editorModelo));
 }
@@ -111,12 +113,13 @@ function novosDaLista() {
 
 $("ver").onclick = async () => {
   await carregarTudo();
+  const auto = $("modelo").value === "auto";
   const escolhidos = modelos.filter((m) => m.tipo === "primeira" && m.ativo && (!$("modelo").value || String(m.id) === $("modelo").value));
-  if (!escolhidos.length) return avisar("Não há nenhuma abordagem ativa.");
+  if (!auto && !escolhidos.length) return avisar("Não há nenhuma abordagem ativa.");
   limparPrevia();
   const inicio = Math.floor(Math.random() * escolhidos.length);
   previa = novosDaLista().map((lead, i) => {
-    const { texto, faltam } = preencher(escolhidos[(inicio + i) % escolhidos.length].texto, lead);
+    const { texto, faltam } = preencher(auto ? compor(lead) : escolhidos[(inicio + i) % escolhidos.length].texto, lead);
     const area = el("textarea", { rows: 9, value: texto });
     $("previa").append(el("div", { className: "item" },
       el("strong", { textContent: `${lead.negocio} · +${lead.telefone}` }),
@@ -229,9 +232,18 @@ async function entrarNoPainel() {
 $("entrar").onsubmit = async (e) => {
   e.preventDefault();
   avisar("");
+  // 5 tentativas erradas bloqueiam este browser durante 15 minutos.
+  let t = JSON.parse(localStorage.getItem("botzap_tentativas") ?? '{"n":0,"ate":0}');
+  if (Date.now() < t.ate) return avisar(`Demasiadas tentativas. Tenta daqui a ${Math.ceil((t.ate - Date.now()) / 60000)} minutos.`);
   const { error } = await sb.auth.signInWithPassword({ email: e.target.email.value, password: e.target.senha.value });
   e.target.senha.value = "";
-  if (error) return avisar("Email ou senha errados.");
+  if (error) {
+    t = { n: t.n + 1, ate: 0 };
+    if (t.n >= 5) t = { n: 0, ate: Date.now() + 15 * 60000 };
+    localStorage.setItem("botzap_tentativas", JSON.stringify(t));
+    return avisar(t.ate ? "5 tentativas erradas. Bloqueado 15 minutos." : `Email ou senha errados. Restam ${5 - t.n} tentativas.`);
+  }
+  localStorage.removeItem("botzap_tentativas");
   await entrarNoPainel();
 };
 $("sair").onclick = async () => { await sb.auth.signOut(); location.reload(); };
