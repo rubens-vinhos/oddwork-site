@@ -107,24 +107,27 @@ export function pausaAleatoria(def, sorte = Math.random) {
   return Math.round((min + sorte() * (max - min)) * 60000);
 }
 
+// A fila sai por ordem de chegada (a da planilha); o painel mostra esta mesma ordem.
+export const proximos = (leads) => leads.filter((l) => l.estado === "fila").sort((a, b) => a.id - b.id);
+
 // Decide o que enviar agora: { tipo, lead } ou { motivo }.
-export function escolherEnvio(leads, def, data, sorte = Math.random) {
+export function escolherEnvio(leads, def, data) {
   if (!def.ligado) return { motivo: "Envios em pausa" };
   if (!dentroDoHorario(data, def)) return { motivo: "Fora do horário" };
   const feitos = contarHoje(leads, data);
-  const sortear = (lista) => lista[Math.floor(sorte() * lista.length)];
   if (feitos.novos + feitos.seguimentos >= TETO.total) return { motivo: "Limite de hoje atingido" };
 
-  const fila = leads.filter((l) => l.estado === "fila");
+  const fila = proximos(leads);
   if (fila.length && feitos.novos < Math.min(def.limite_novos, TETO.novos)) {
-    return { tipo: "primeira", lead: sortear(fila) };
+    return { tipo: "primeira", lead: fila[0] };
   }
   const corte = data.getTime() - DIAS_SEGUIMENTO * 86400000;
   const antigos = leads.filter((l) =>
     l.estado === "enviado" && l.origem === "bot" && !l.seguimento_em &&
-    l.primeira_em && new Date(l.primeira_em).getTime() <= corte);
+    l.primeira_em && new Date(l.primeira_em).getTime() <= corte)
+    .sort((a, b) => Date.parse(a.primeira_em) - Date.parse(b.primeira_em));
   if (antigos.length && feitos.seguimentos < Math.min(def.limite_seguimentos, TETO.seguimentos)) {
-    return { tipo: "seguimento", lead: sortear(antigos) };
+    return { tipo: "seguimento", lead: antigos[0] };
   }
   return { motivo: fila.length ? "Limite de hoje atingido" : "Nada na fila" };
 }

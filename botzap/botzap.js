@@ -1,4 +1,4 @@
-import { contarHoje, lerLista, preencher } from "./regras.js";
+import { TETO, contarHoje, lerLista, preencher, proximos } from "./regras.js";
 import { compor } from "./compor.js";
 
 const CFG = window.ODDWORK;
@@ -34,6 +34,7 @@ async function carregarTudo() {
   ]);
   desenharEstado();
   desenharAviso();
+  desenharProximos();
   desenharContactos();
 }
 
@@ -50,16 +51,42 @@ async function carregarModelos() {
 // ---------- estado ----------
 function desenharEstado() {
   const vivo = motor?.visto_em && Date.now() - Date.parse(motor.visto_em) < 120000;
-  $("motor").textContent = vivo
-    ? `Motor ligado: ${motor.estado}`
-    : "Motor desligado: o Mac tem de estar ligado com o BotZap aberto.";
+  $("motor").textContent = vivo ? motor.estado : "Mac desligado. Liga o Mac e abre o BotZap.";
+  $("painel").dataset.estado = !vivo ? "desligado" : def.ligado ? "a-enviar" : "pausa";
+  $("titulo").textContent = !vivo ? "O bot está a dormir" : def.ligado ? "O bot está a trabalhar" : "O bot está em pausa";
   const h = contarHoje(leads, new Date());
-  const naFila = leads.filter((l) => l.estado === "fila").length;
-  $("hoje").textContent = `Hoje: ${h.novos}/${def.limite_novos} novos, ${h.seguimentos}/${def.limite_seguimentos} seguimentos. Na fila: ${naFila}.`;
+  const feitos = h.novos + h.seguimentos;
+  $("nfila").textContent = proximos(leads).length;
+  $("nhoje").textContent = feitos;
+  $("barra").max = TETO.total;
+  $("barra").value = feitos;
+  $("ritmo").textContent = `Uma mensagem a cada ${def.pausa_min} a ${def.pausa_max} minutos, em dias úteis das ${def.hora_inicio}h às ${def.hora_fim}h.`;
   $("ligar").textContent = def.ligado ? "Pausar envios" : "Ligar envios";
   $("ligar").className = def.ligado ? "fantasma" : "";
   const f = $("def");
   if (!f.contains(document.activeElement)) for (const i of f.querySelectorAll("input")) i.value = def[i.name];
+}
+
+// ---------- próximos ----------
+const abertos = new Set(); // mensagens abertas, para não fecharem na atualização automática
+function desenharProximos() {
+  const fila = proximos(leads);
+  $("vazio").hidden = !!fila.length;
+  $("proximos").replaceChildren(...fila.map((l) => {
+    const ver = el("details", { open: abertos.has(l.id) },
+      el("summary", { textContent: "Ver mensagem" }),
+      el("p", { className: "balao", textContent: preencher(l.mensagem ?? "", l, new Date()).texto }),
+      el("button", { className: "fantasma pequeno", textContent: "Tirar da fila", onclick: async () => {
+        // Não se apaga: a planilha voltaria a juntá-lo.
+        await pedir(sb.from("botzap_leads").update({ estado: "novo", erro: "Retirado no painel" }).eq("id", l.id).eq("estado", "fila"));
+        await carregarTudo();
+      } }));
+    ver.ontoggle = () => (ver.open ? abertos.add(l.id) : abertos.delete(l.id));
+    return el("li", {},
+      el("strong", { textContent: l.negocio || "+" + l.telefone }),
+      el("div", { className: "nota", textContent: [l.modalidade, l.cidade, "+" + l.telefone].filter(Boolean).join(", ") }),
+      ver);
+  }));
 }
 
 // Avisa quando é preciso acrescentar contactos à planilha.
@@ -94,11 +121,8 @@ $("def").onsubmit = async (e) => {
 };
 
 // ---------- adicionar ----------
-$("ficheiro").onchange = async (e) => { $("lista").value = await e.target.files[0]?.text() ?? ""; };
-
 const limparPrevia = () => { previa = []; $("previa").replaceChildren(); $("fila").hidden = true; };
 $("lista").oninput = limparPrevia;
-$("ficheiro").addEventListener("change", limparPrevia);
 $("modelo").onchange = limparPrevia;
 
 function novosDaLista() {
@@ -175,14 +199,6 @@ function desenharContactos() {
         l.seguimento_em ? "com seguimento" : "",
         l.erro,
       ].filter(Boolean).join(" · ") }));
-    if (l.estado === "fila") {
-      li.append(el("details", {}, el("summary", { textContent: "Ver mensagem" }), el("p", { className: "nota mensagem", textContent: l.mensagem ?? "" })));
-      li.append(el("button", { className: "fantasma", textContent: "Tirar da fila", onclick: async () => {
-        // Não se apaga: a planilha voltaria a juntá-lo.
-        await pedir(sb.from("botzap_leads").update({ estado: "novo", erro: "Retirado no painel" }).eq("id", l.id).eq("estado", "fila"));
-        await carregarTudo();
-      } }));
-    }
     if (l.estado === "enviado" && l.origem === "bot" && !l.seguimento_em) {
       li.append(el("button", { className: "fantasma", textContent: "Já respondeu", onclick: async () => {
         await pedir(sb.from("botzap_leads").update({ estado: "respondeu" }).eq("id", l.id));

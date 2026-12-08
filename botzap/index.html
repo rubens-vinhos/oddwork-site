@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>BotZap · Oddwork</title>
+  <meta name="theme-color" content="#131A2B">
+  <link rel="icon" href="../assets/simbolo-icone.svg">
   <link rel="stylesheet" href="botzap.css">
 </head>
 <body>
   <header>
-    <h1>BotZap <span>Oddwork</span></h1>
+    <img src="../assets/simbolo-icone.svg" alt="Oddwork" width="48" height="48">
+    <div class="marca"><h1>BotZap</h1><p>da Oddwork</p></div>
+    <svg class="aviao" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 2 10.5l7 2.5 2.5 7L22 2Zm0 0L9 13"/></svg>
     <button id="sair" class="fantasma" hidden>Sair</button>
   </header>
 
@@ -22,19 +26,38 @@
 
   <main id="app" hidden>
     <p id="stock" class="alerta" role="alert" hidden></p>
-    <section class="cartao">
+    <section id="painel">
+      <h2 id="titulo"></h2>
       <p id="motor"></p>
-      <p id="hoje"></p>
+      <div class="contas">
+        <p><b id="nfila"></b> na fila</p>
+        <p><b id="nhoje"></b> enviadas hoje</p>
+      </div>
+      <progress id="barra" aria-label="Enviadas hoje, de 25"></progress>
+      <p id="ritmo"></p>
       <button id="ligar"></button>
     </section>
 
+    <section class="cartao drive">
+      <svg viewBox="0 0 48 56" aria-hidden="true"><path class="folha" d="M4 0h28l14 14v38a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4Z"/><path class="dobra" d="M32 0l14 14H36a4 4 0 0 1-4-4Z"/><path class="grelha" d="M10 24h26v20H10Zm0 10h26M23 24v20"/></svg>
+      <div>
+        <h2>BOTZAP LEADS.xlsx</h2>
+        <p>É o ficheiro dos contactos e está no nosso Drive. Os dois podemos abri-lo para ver e para juntar mais leads.</p>
+        <a class="botao" href="https://drive.google.com/drive/search?q=BOTZAP%20LEADS" target="_blank" rel="noopener noreferrer">Abrir no Drive</a>
+      </div>
+    </section>
+
     <section class="cartao">
-      <h2>Adicionar contactos</h2>
-      <p>Os contactos estão no nosso Drive, na planilha <b>BOTZAP LEADS</b>. Para pôr mais leads, escreve-os lá.<br>
-        <a href="https://drive.google.com/drive/search?q=BOTZAP%20LEADS" target="_blank" rel="noopener noreferrer">Abrir no Drive</a></p>
+      <h2>Próximos a receber</h2>
+      <p class="nota">Por esta ordem, de cima para baixo.</p>
+      <p id="vazio" hidden>Ninguém à espera. Juntem leads na planilha do Drive.</p>
+      <ol id="proximos"></ol>
+    </section>
+
+    <details class="cartao">
+      <summary>Colar contactos à mão</summary>
       <p class="nota">Uma linha por negócio: <b>negocio; telefone; cidade; modalidade; observacao</b>. A observação é uma frase sobre as avaliações deles.</p>
-      <input id="ficheiro" type="file" accept=".csv,.txt,.tsv">
-      <textarea id="lista" rows="5" placeholder="Surf X; 912 345 678; Matosinhos; surf; Os alunos falam muito da paciência dos professores."></textarea>
+      <textarea id="lista" rows="5" aria-label="Contactos" placeholder="Surf X; 912 345 678; Matosinhos; surf; Os alunos falam muito da paciência dos professores."></textarea>
       <label>Abordagem<select id="modelo"></select></label>
       <div class="linha">
         <button id="ver">Pré-visualizar</button>
@@ -42,19 +65,18 @@
       </div>
       <div id="previa"></div>
       <button id="fila" hidden>Enviar (pôr na fila)</button>
-    </section>
+    </details>
 
-    <section class="cartao">
-      <h2>Contactos</h2>
-      <select id="filtro">
+    <details class="cartao">
+      <summary>Histórico de contactos</summary>
+      <select id="filtro" aria-label="Filtrar contactos">
         <option value="">Todos</option>
-        <option value="fila">Na fila</option>
         <option value="enviado">Enviados</option>
         <option value="respondeu">Responderam</option>
         <option value="problema">Com problema</option>
       </select>
       <ul id="contactos"></ul>
-    </section>
+    </details>
 
     <details class="cartao">
       <summary>Mensagens (abordagens)</summary>
