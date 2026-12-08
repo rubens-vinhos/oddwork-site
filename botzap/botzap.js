@@ -60,7 +60,7 @@ function desenharEstado() {
   $("nhoje").textContent = feitos;
   $("barra").max = TETO.total;
   $("barra").value = feitos;
-  $("ritmo").textContent = `Uma mensagem a cada ${def.pausa_min} a ${def.pausa_max} minutos, em dias úteis das ${def.hora_inicio}h às ${def.hora_fim}h.`;
+  $("ritmo").textContent = `${def.limite_novos} contactos novos por dia, sem seguimentos. Uma mensagem a cada ${def.pausa_min} a ${def.pausa_max} minutos, em dias úteis das ${def.hora_inicio}h às ${def.hora_fim}h.`;
   $("ligar").textContent = def.ligado ? "Pausar envios" : "Ligar envios";
   $("ligar").className = def.ligado ? "fantasma" : "";
   const f = $("def");
