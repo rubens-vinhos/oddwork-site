@@ -150,13 +150,10 @@ section{padding:120px 0;position:relative}
 .saida:hover{transform:translateY(-3px);border-color:rgba(81,23,125,.25);background:#F2E9F8}
 .saida b{font-family:"Bricolage Grotesque";font-size:30px;font-weight:600;letter-spacing:-.03em;color:var(--roxo)}
 .saida small{font-size:13px;color:var(--tinta-2)}
-.lugares{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:14px 0 10px;padding:8px 10px;border-radius:999px;background:#fff}
-.lugares i{aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(81,23,125,.28);transform:scale(.6);opacity:.5;transition:transform .45s cubic-bezier(.3,1.6,.5,1),background .3s,opacity .3s;transition-delay:calc(var(--k)*55ms + 200ms)}
-.visto .lugares i{transform:none;opacity:1}
-.visto .lugares i.o{background:var(--roxo);border-color:var(--roxo)}
-.saida em{grid-column:1/-1;font-style:normal;font-size:13px;font-weight:600;color:var(--roxo)}
-.saida--quase em{color:#B85F00} .visto .saida--quase .lugares i.o{background:var(--laranja);border-color:var(--laranja)}
-.saida--lotada{opacity:.62} .saida--lotada em{color:var(--tinta-2)}
+.saida em{grid-column:1/-1;justify-self:start;font-style:normal;font-size:12.5px;font-weight:600;color:#1E7F46;display:inline-flex;align-items:center;gap:7px;padding:5px 12px;margin-top:10px;border-radius:999px;background:rgba(30,127,70,.12);line-height:1}
+.saida em::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.saida--quase em{color:#B85F00;background:rgba(255,144,0,.16)}
+.saida--lotada{opacity:.62} .saida--lotada em{color:var(--tinta-2);background:rgba(107,90,122,.16)}
 .nota{margin-top:10px;font-size:13px;color:var(--tinta-2)}
 
 /* planos */
@@ -276,9 +273,8 @@ footer img{height:32px} footer a{color:#fff}
   .saida:last-child{margin-bottom:0}
   .dia h3{grid-row:1 / span 3}
   .saida b{font-size:24px}
-  .saida em{grid-column:auto;text-align:right;font-size:12.5px}
-  .lugares{grid-template-columns:repeat(12,1fr);gap:4px;margin:4px 0 0;padding:6px 8px}
-  .planos{grid-template-columns:1fr 1fr}
+  .saida em{grid-column:auto;justify-self:end;margin-top:0;font-size:12px}
+    .planos{grid-template-columns:1fr 1fr}
   .lista{grid-template-columns:1fr 1fr}
   .foto{aspect-ratio:1/1}
   .foto img{transform:none;object-position:50% 12%}
@@ -672,7 +668,7 @@ html{scroll-behavior:smooth}
     </div>
     <div class="celular" data-rev style="--i:1">
       <video data-celular muted loop playsinline preload="none" poster="video/remada.webp?v=4" aria-label="Canoa do Motirõ remando no reflexo do sol nascendo no mar de Itajaí"><source src="video/remada.mp4?v=4" type="video/mp4"></video>
-      <a class="celular__selo" href="https://www.instagram.com/reel/DWXS8pbmmaQ/" target="_blank" rel="noopener"><img src="logo.png" alt=""><span>@canoamotiro<small>Ver no Instagram</small></span></a>
+      <a class="celular__selo" href="https://www.instagram.com/reel/DWXS8pbmmaQ/" target="_blank" rel="noopener"><img src="logo-cor.png?v=3" alt="Motirõ"><span>@canoamotiro<small>Ver no Instagram</small></span></a>
     </div>
   </div>
 </section>
@@ -684,19 +680,19 @@ html{scroll-behavior:smooth}
     </header>
     <div class="dias">
       <div class="dia" data-rev style="--i:0"><h3>Segunda</h3>
-        <a class="saida" href="#" data-ocupadas="7"><b>6:00</b><small>Remada</small><span class="lugares"></span><em>Com vagas</em></a>
-        <a class="saida" href="#" data-ocupadas="4"><b>8:15</b><small>Treino</small><span class="lugares"></span><em>Com vagas</em></a></div>
+        <a class="saida" href="#"><b>6:00</b><small>Remada</small><em>Com vagas</em></a>
+        <a class="saida" href="#"><b>8:15</b><small>Treino</small><em>Com vagas</em></a></div>
       <div class="dia" data-rev style="--i:1"><h3>Terça</h3>
-        <a class="saida saida--quase" href="#" data-ocupadas="10"><b>6:00</b><small>Remada</small><span class="lugares"></span><em>Últimas vagas</em></a></div>
+        <a class="saida saida--quase" href="#"><b>6:00</b><small>Remada</small><em>Últimas vagas</em></a></div>
       <div class="dia" data-rev style="--i:2"><h3>Quarta</h3>
-        <a class="saida saida--lotada" href="#" data-ocupadas="12"><b>6:00</b><small>Remada</small><span class="lugares"></span><em>Lotada · lista de espera</em></a></div>
+        <a class="saida saida--lotada" href="#"><b>6:00</b><small>Remada</small><em>Lotada · lista de espera</em></a></div>
       <div class="dia" data-rev style="--i:3"><h3>Quinta</h3>
-        <a class="saida" href="#" data-ocupadas="6"><b>6:00</b><small>Remada</small><span class="lugares"></span><em>Com vagas</em></a></div>
+        <a class="saida" href="#"><b>6:00</b><small>Remada</small><em>Com vagas</em></a></div>
       <div class="dia" data-rev style="--i:4"><h3>Sexta</h3>
-        <a class="saida" href="#" data-ocupadas="8"><b>6:00</b><small>Remada</small><span class="lugares"></span><em>Com vagas</em></a>
-        <a class="saida" href="#" data-ocupadas="3"><b>7:45</b><small>Remada extra</small><span class="lugares"></span><em>Com vagas</em></a></div>
+        <a class="saida" href="#"><b>6:00</b><small>Remada</small><em>Com vagas</em></a>
+        <a class="saida" href="#"><b>7:45</b><small>Remada extra</small><em>Com vagas</em></a></div>
       <div class="dia" data-rev style="--i:5"><h3>Sábado</h3>
-        <a class="saida saida--quase" href="#" data-ocupadas="11"><b>7:00</b><small>Remada</small><span class="lugares"></span><em>Últimas vagas</em></a></div>
+        <a class="saida saida--quase" href="#"><b>7:00</b><small>Remada</small><em>Últimas vagas</em></a></div>
     </div>
     <p class="nota">Disponibilidade de exemplo nesta maquete. No site, vem do painel em tempo real.</p>
   </div>
@@ -964,12 +960,6 @@ html{scroll-behavior:smooth}
     }, 1200);
   }
 
-  // lugares das canoas: 12 lugares, os ocupados acendem um a um
-  document.querySelectorAll(".saida").forEach((a) => {
-    const n = +a.dataset.ocupadas, box = a.querySelector(".lugares");
-    for (let i = 0; i < 12; i++) { const s = document.createElement("i"); if (i < n) s.className = "o"; s.style.setProperty("--k", i); box.appendChild(s); }
-    box.setAttribute("aria-hidden", "true");
-  });
   // dias da semana em que se rema, em cada plano
   const D = ["S","T","Q","Q","S","S"];
   document.querySelectorAll(".plano").forEach((p) => {
