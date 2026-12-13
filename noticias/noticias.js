@@ -69,7 +69,7 @@
       respostas.append(el("p", "nt-chat__q", pergunta), r);
       fetch(BABUINO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: n.fontes[0].url, pergunta: pergunta }) })
         .then(function (x) { return x.json(); })
-        .then(function (d) { r.textContent = d.texto || d.erro || "Não consegui responder."; })
+        .then(function (d) { r.textContent = (d.texto || d.erro || "Não consegui responder.").replace(/\*+/g, ""); })
         .catch(function () { r.textContent = "Não consegui falar com o babuíno. Tente outra vez."; })
         .finally(function () { enviar.disabled = false; });
     }
