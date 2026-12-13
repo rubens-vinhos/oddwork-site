@@ -77,6 +77,8 @@ def ler_feed(fonte, xml):
 
 def descricao(url):
     """O Hacker News não traz texto: usa a meta descrição da própria página."""
+    if not url.startswith(("http://", "https://")):
+        return ""
     try:
         pagina = pedir(url, espera=6, limite=100_000).decode("utf-8", "ignore")
     except Exception:
@@ -165,12 +167,16 @@ def gemini(pedido, chave):
     sys.exit("Gemini falhou:\n" + "\n".join(erros))
 
 
+# Um resumo de notícia não traz contactos nem endereços: se trouxer, alguém tentou injetar texto.
+SUSPEITO = re.compile(r"https?:|www\.|\S@\S+\.\w|(\+?\d[\s().-]?){9,}|whatsapp\.com|t\.me/", re.I)
+
+
 def montar(escolhas, candidatas):
     """Os links, fontes e datas vêm sempre da recolha, nunca do modelo."""
     usadas, saida = set(), []
     for e in escolhas:
         ids = [i for i in e.get("ids", []) if isinstance(i, int) and 0 <= i < len(candidatas) and i not in usadas]
-        if not ids or not e.get("titulo") or not e.get("resumo"):
+        if not ids or not e.get("titulo") or not e.get("resumo") or SUSPEITO.search(f"{e['titulo']} {e['resumo']}"):
             continue
         usadas.update(ids)
         origem = [candidatas[i] for i in ids]
