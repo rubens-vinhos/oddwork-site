@@ -4,6 +4,8 @@
   "use strict";
   var DADOS = "https://raw.githubusercontent.com/rubens-vinhos/oddwork-site/noticias-dados/noticias.json";
   var INTERVALO = 10 * 60 * 1000;
+  var BABUINO = "https://ydikcvrdpziwtgjabhnx.supabase.co/functions/v1/babuino";
+  var babuinoLigado = false; // o botão só aparece quando a função responder
 
   var lista = document.getElementById("lista");
   var estado = document.querySelector("[data-estado]");
@@ -47,6 +49,59 @@
     lista.replaceChildren(li);
   }
 
+  function conversa(n) {
+    var caixa = el("div", "nt-chat");
+    var sugestoes = el("div", "nt-chat__sugestoes");
+    var respostas = el("div");
+    respostas.setAttribute("aria-live", "polite");
+    var form = el("form");
+    var campo = el("input");
+    campo.type = "text"; campo.maxLength = 300; campo.placeholder = "O que não percebeu?";
+    campo.setAttribute("aria-label", "A sua pergunta ao babuíno");
+    var enviar = el("button", "botao botao--peq", "Perguntar");
+    enviar.type = "submit";
+
+    function perguntar(pergunta) {
+      if (!pergunta || enviar.disabled) return;
+      enviar.disabled = true;
+      var r = el("p", "nt-chat__r", "O babuíno está a pensar…");
+      respostas.append(el("p", "nt-chat__q", pergunta), r);
+      fetch(BABUINO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: n.fontes[0].url, pergunta: pergunta }) })
+        .then(function (x) { return x.json(); })
+        .then(function (d) { r.textContent = d.texto || d.erro || "Não consegui responder."; })
+        .catch(function () { r.textContent = "Não consegui falar com o babuíno. Tente outra vez."; })
+        .finally(function () { enviar.disabled = false; });
+    }
+
+    ["Explica em palavras simples", "O que muda para o meu negócio?"].forEach(function (t) {
+      var b = el("button", null, t);
+      b.type = "button";
+      b.addEventListener("click", function () { perguntar(t); });
+      sugestoes.append(b);
+    });
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      perguntar(campo.value.trim());
+      campo.value = "";
+    });
+    form.append(campo, enviar);
+    caixa.append(sugestoes, respostas, form, el("p", "nt-chat__aviso", "Respostas feitas por IA (Google), podem ter erros. Não escreva dados pessoais."));
+    return caixa;
+  }
+
+  function botaoBabuino(n) {
+    var b = el("button", "nt-perguntar", "Pergunte ao babuíno");
+    b.type = "button";
+    b.setAttribute("aria-expanded", "false");
+    var caixa = null;
+    b.addEventListener("click", function () {
+      if (!caixa) { caixa = conversa(n); b.after(caixa); }
+      else caixa.hidden = !caixa.hidden;
+      b.setAttribute("aria-expanded", String(!caixa.hidden));
+    });
+    return b;
+  }
+
   function desenhar() {
     if (!noticias.length) return;
     var filtradas = noticias.filter(function (n) { return tema === "tudo" || n.tema === tema; });
@@ -66,6 +121,7 @@
         if (/^https?:\/\//.test(f.url)) meta.append(ligacao(f.url, f.nome));
       });
       corpo.append(titulo, el("p", "nt-resumo", n.resumo), meta);
+      if (babuinoLigado) corpo.append(botaoBabuino(n));
       li.append(el("span", "nt-n", String(i + 1)), corpo);
       return li;
     }));
@@ -94,9 +150,12 @@
         return n.titulo && n.fontes && n.fontes.length && /^https?:\/\//.test(n.fontes[0].url);
       });
       if (!validas.length) throw new Error("vazio");
-      noticias = validas;
-      atualizadoEm = dados.atualizado;
-      desenhar();
+      // só redesenha quando há resumo novo, para não apagar uma conversa aberta
+      if (dados.atualizado !== atualizadoEm) {
+        noticias = validas;
+        atualizadoEm = dados.atualizado;
+        desenhar();
+      }
       mostrarEstado(false);
     }).catch(function () {
       mostrarEstado(true);
@@ -131,4 +190,7 @@
   setInterval(verificar, 30 * 1000);
   document.addEventListener("visibilitychange", verificar);
   carregar();
+  fetch(BABUINO).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.ok) { babuinoLigado = true; desenhar(); }
+  }).catch(function () { /* função ainda não publicada */ });
 })();

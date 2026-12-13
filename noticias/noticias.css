@@ -34,6 +34,17 @@
 @keyframes nt-pisca { to { opacity: .45; } }
 .nt-lista li.nt-aviso { display: block; text-align: center; padding: 3rem 1rem; color: var(--suave); }
 .nt-aviso .botao { margin-top: 1rem; }
+.nt-perguntar { margin-top: .8rem; min-height: 2.3rem; padding: 0 .95rem; border: 1.5px solid var(--laranja); border-radius: 999px; background: var(--branco); color: var(--tinta); font: 600 .85rem var(--titulos); cursor: pointer; }
+.nt-perguntar:hover, .nt-perguntar[aria-expanded="true"] { background: var(--laranja-claro); }
+.nt-chat { margin-top: .8rem; padding: 1rem; border-radius: 14px; background: var(--papel); }
+.nt-chat__sugestoes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.nt-chat__sugestoes button { padding: .35rem .8rem; border: 1px solid var(--linha); border-radius: 999px; background: var(--branco); color: var(--tinta); font: 500 .83rem var(--titulos); cursor: pointer; }
+.nt-chat form { display: flex; gap: .5rem; margin-top: .7rem; }
+.nt-chat input { flex: 1; min-width: 0; padding: .65rem .9rem; border: 1.5px solid var(--linha); border-radius: 10px; font: inherit; font-size: 1rem; }
+.nt-chat .botao { min-height: 2.6rem; padding: 0 1.1rem; }
+.nt-chat__q { margin-top: .9rem; font-weight: 600; font-size: .92rem; }
+.nt-chat__r { margin-top: .3rem; font-size: .96rem; white-space: pre-line; }
+.nt-chat__aviso { margin-top: .7rem; color: var(--suave); font-size: .76rem; }
 .nt-nota { margin-top: 2rem; color: var(--suave); font-size: .84rem; }
 
 @media (max-width: 800px) {
