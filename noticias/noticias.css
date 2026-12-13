@@ -1,7 +1,10 @@
 /* /noticias: só o que é novo; o resto vem de site.css. */
-.nt-hero { max-width: 56rem; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; position: relative; }
-.nt-hero h1 { font: 700 clamp(2.1rem, 5vw, 3.35rem)/1.06 var(--titulos); letter-spacing: -.025em; text-wrap: balance; }
-.nt-hero > p:last-child { max-width: 34rem; margin-top: 1rem; color: var(--noite-suave); font-size: 1.1rem; }
+.nt-hero { display: grid; grid-template-columns: 1fr 1.15fr; align-items: end; gap: 2rem; max-width: var(--larg); margin: 0 auto; padding: 1rem 1.25rem 0; position: relative; }
+.nt-hero > div { padding-bottom: 4rem; }
+.nt-hero img { width: 100%; height: auto; }
+.nt-hero h1 { font: 800 clamp(2.6rem, 6vw, 4.4rem)/1 var(--titulos); letter-spacing: -.035em; white-space: nowrap; }
+.nt-hero h1 em { display: inline-block; color: var(--laranja); transform: rotate(-5deg); }
+.nt-lead { max-width: 28rem; margin-top: 1.1rem; color: var(--noite-suave); font-size: 1.15rem; }
 .nt-vivo { display: flex; align-items: center; gap: .55rem; margin-bottom: .9rem; color: var(--laranja); font-weight: 600; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; }
 .nt-vivo i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--laranja); animation: nt-pulso 1.8s ease-out infinite; }
 @keyframes nt-pulso { 0% { box-shadow: 0 0 0 0 rgba(242,106,33,.6); } 100% { box-shadow: 0 0 0 .7rem rgba(242,106,33,0); } }
@@ -33,8 +36,12 @@
 .nt-aviso .botao { margin-top: 1rem; }
 .nt-nota { margin-top: 2rem; color: var(--suave); font-size: .84rem; }
 
+@media (max-width: 800px) {
+  .nt-hero { grid-template-columns: 1fr; gap: 1.5rem; }
+  .nt-hero > div { padding-bottom: 0; }
+}
 @media (max-width: 620px) {
-  .nt-hero { padding: 1rem 1rem 2.5rem; }
+  .nt-hero { padding: .5rem 1rem 0; }
   .nt { padding: 1rem 1rem 3rem; }
   .nt-filtros .nt-grupo { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; margin: 0 -1rem; padding: 0 1rem; scrollbar-width: none; }
   .nt-filtros .nt-grupo button { flex: none; }
