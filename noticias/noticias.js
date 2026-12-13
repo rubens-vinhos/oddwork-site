@@ -4,7 +4,8 @@
   "use strict";
   var DADOS = "https://raw.githubusercontent.com/rubens-vinhos/oddwork-site/noticias-dados/noticias.json";
   var INTERVALO = 10 * 60 * 1000;
-  var BABUINO = "https://ydikcvrdpziwtgjabhnx.supabase.co/functions/v1/babuino";
+  // Projeto Supabase próprio das notícias (theodd-news), separado do resto do site.
+  var BABUINO = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/babuino";
   var babuinoLigado = false; // o botão só aparece quando a função responder
 
   var lista = document.getElementById("lista");

@@ -1,5 +1,6 @@
 // theodd news · "Pergunte ao babuíno": responde a dúvidas sobre uma notícia da página /noticias.
-// Função pública, sem login (deploy com --no-verify-jwt). Segredo: GEMINI_API_KEY (nível gratuito).
+// Publicada no projeto Supabase "theodd-news" (xywgqvwuhlgfuzeypbqd), separado do resto do site.
+// Função pública, sem login (Verify JWT desligado). Segredo: GEMINI_API_KEY (nível gratuito).
 // A notícia é lida do nosso ficheiro, nunca do pedido, para a função não servir de IA para tudo.
 const ORIGENS = ["https://theoddwork.com"];
 const DADOS = "https://raw.githubusercontent.com/rubens-vinhos/oddwork-site/noticias-dados/noticias.json";
