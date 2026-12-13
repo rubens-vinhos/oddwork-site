@@ -22,11 +22,10 @@
 .nt-lista h2 { font: 600 1.12rem/1.4 var(--titulos); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .nt-lista h2 a { text-decoration: none; }
 .nt-lista h2 a:hover { color: var(--laranja-escuro); text-decoration: underline; }
+.nt-resumo { margin-top: .4rem; color: #3b4256; font-size: .98rem; line-height: 1.6; }
 .nt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; margin-top: .35rem; color: var(--suave); font-size: .84rem; }
 .nt-meta a:hover { color: var(--tinta); }
 .nt-selo { padding: .1rem .55rem; border-radius: 999px; background: var(--laranja-claro); color: var(--tinta); font-weight: 600; font-size: .76rem; }
-.nt-calor { display: inline-block; width: 4rem; height: .35rem; border-radius: 999px; background: var(--linha); overflow: hidden; }
-.nt-calor i { display: block; height: 100%; background: var(--laranja); }
 
 .nt-lista li.nt-fantasma { height: 5.2rem; grid-template-columns: 1fr; border: 0; border-bottom: .9rem solid var(--branco); background: var(--papel); border-radius: 12px; animation: nt-pisca 1.2s ease-in-out infinite alternate; padding: 0; }
 @keyframes nt-pisca { to { opacity: .45; } }
