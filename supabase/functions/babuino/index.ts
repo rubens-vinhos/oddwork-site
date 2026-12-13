@@ -42,7 +42,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
   if (req.method === "GET") return resposta({ ok: !!chave });
   if (req.method !== "POST" || !ORIGENS.includes(origem) || !chave) return resposta({ erro: "indisponível" }, 403);
-  if (demais(req.headers.get("x-forwarded-for")?.split(",")[0] ?? "?")) {
+  // O início do x-forwarded-for é escrito por quem faz o pedido; usa o IP posto pela plataforma.
+  const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "?";
+  if (demais(ip)) {
     return resposta({ erro: "Calma! Muitas perguntas seguidas. Tente mais tarde." }, 429);
   }
 
