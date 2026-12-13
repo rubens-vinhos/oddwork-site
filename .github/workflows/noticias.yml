@@ -1,0 +1,36 @@
+name: noticias
+
+# Gera o resumo em português de 2 em 2 horas e guarda-o no ramo "noticias-dados",
+# para não encher o main nem obrigar a reconstruir o site.
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noticias
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recolher e resumir
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/dados"
+          python3 scripts/noticias.py "$RUNNER_TEMP/dados/noticias.json"
+      - name: Publicar no ramo de dados
+        run: |
+          cd "$RUNNER_TEMP/dados"
+          git init -q -b noticias-dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add noticias.json
+          git commit -qm "Notícias atualizadas"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" noticias-dados
