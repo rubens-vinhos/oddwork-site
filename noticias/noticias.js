@@ -6,11 +6,11 @@
   var INTERVALO = 10 * 60 * 1000;
   // Projeto Supabase próprio das notícias (theodd-news), separado do resto do site.
   var CTO = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/babuino";
-  var ctoLigado = false; // o botão só aparece quando a função responder
 
   var TEMAS = { ia: "IA", web: "Web", software: "Software", negocios: "Negócios digitais" };
   var abertura = document.querySelector("[data-abertura]");
-  var segundas = document.querySelector("[data-segundas]");
+  var janela = document.querySelector("[data-cto]");
+  var conversas = new Map(); // uma por notícia, para não se perder ao fechar
   var lista = document.getElementById("lista");
   var estado = document.querySelector("[data-estado]");
   var noticias = [];
@@ -18,7 +18,6 @@
   var pedidoEm = 0;     // quando o fomos buscar
   var aCarregar = false;
   var tema = "tudo";
-  var ordem = "alta";
 
   function haQuanto(segundos) {
     var min = Math.max(0, Math.round((Date.now() / 1000 - segundos) / 60));
@@ -51,12 +50,12 @@
       p.append(el("br"), b);
     }
     abertura.replaceChildren();
-    segundas.replaceChildren();
     lista.replaceChildren(p);
   }
 
   function conversa(n) {
-    var caixa = el("div", "nt-cto");
+    var caixa = el("div");
+    caixa.append(el("h3", null, n.titulo), el("p", "nt-cto__resumo", n.resumo));
     var sugestoes = el("div", "nt-cto__sugestoes");
     var respostas = el("div");
     respostas.setAttribute("aria-live", "polite");
@@ -92,54 +91,55 @@
       campo.value = "";
     });
     form.append(campo, enviar);
-    caixa.append(sugestoes, respostas, form, el("p", "nt-cto__aviso", "O CTO é um assistente de inteligência artificial (Google) e pode errar. Não escreva dados pessoais."));
+    caixa.append(sugestoes, respostas, form, el("p", "nt-cto__aviso", "O CTO é inteligência artificial (Google) e pode errar. Não escreva dados pessoais."));
     return caixa;
   }
 
-  function botaoCto(n, artigo) {
-    var b = el("button", "nt-perguntar", "Pergunte ao CTO");
-    b.type = "button";
-    b.setAttribute("aria-expanded", "false");
-    var caixa = null;
-    b.addEventListener("click", function () {
-      if (!caixa) { caixa = conversa(n); artigo.append(caixa); }
-      else caixa.hidden = !caixa.hidden;
-      b.setAttribute("aria-expanded", String(!caixa.hidden));
-    });
-    return b;
+  function abrirCto(n) {
+    var chave = n.fontes[0].url;
+    if (!conversas.has(chave)) conversas.set(chave, conversa(n));
+    document.querySelector("[data-cto-conversa]").replaceChildren(conversas.get(chave));
+    janela.showModal();
   }
 
-  function artigo(n, classe) {
-    var a = el("article", classe);
-    var etiqueta = el("p", "nt-etiqueta");
-    etiqueta.append(el("b", null, TEMAS[n.tema] || "Software"), el("span", null, haQuanto(n.quando)));
+  function desenho(n) {
+    var d = el("div", "nt-desenho");
+    d.style.backgroundColor = n.fundo;
+    d.innerHTML = DESENHOS.noticia(n); // SVG fixo, sem texto da notícia
+    return d;
+  }
+
+  function primeiraFrase(t) {
+    var m = /^.{25,}?[.!?](?=\s+[A-ZÀ-Ú]|$)/.exec(t);
+    return m ? m[0] : t;
+  }
+
+  function artigo(n, principal) {
+    var a = el("article", principal ? "nt-art nt-art--principal" : "nt-art");
     var texto = el("div", "nt-texto");
-    var titulo = el("h2");
+    var titulo = el(principal ? "h2" : "h3");
     titulo.append(ligacao(n.fontes[0].url, n.titulo));
-    texto.append(titulo, el("p", "nt-resumo", n.resumo));
     var pe = el("div", "nt-pe");
-    var fontes = el("p", "nt-fontes", n.fontes.length > 1 ? "Fontes: " : "Fonte: ");
-    n.fontes.filter(function (f) { return /^https?:\/\//.test(f.url); }).forEach(function (f, i) {
-      if (i) fontes.append(", ");
-      fontes.append(ligacao(f.url, f.nome));
-    });
-    if (ctoLigado) pe.append(botaoCto(n, a));
-    pe.append(fontes);
-    a.append(etiqueta, texto, pe);
+    var cto = el("button", "nt-perguntar");
+    cto.type = "button";
+    cto.innerHTML = DESENHOS.cto();
+    cto.append("Pergunte ao CTO");
+    cto.addEventListener("click", function () { abrirCto(n); });
+    var fonte = ligacao(n.fontes[0].url, "Ler em " + n.fontes[0].nome);
+    fonte.className = "nt-fonte";
+    pe.append(cto, fonte);
+    texto.append(el("p", "nt-etiqueta", (TEMAS[n.tema] || "Software") + ", " + haQuanto(n.quando)), titulo, el("p", "nt-resumo", principal ? n.resumo : primeiraFrase(n.resumo)), pe);
+    a.append(desenho(n), texto);
     return a;
   }
 
   function desenhar() {
     if (!noticias.length) return;
     var filtradas = noticias.filter(function (n) { return tema === "tudo" || n.tema === tema; });
-    if (ordem === "recentes") filtradas.sort(function (a, b) { return b.quando - a.quando; });
     if (!filtradas.length) return mensagem("Sem notícias deste tema nas últimas 48 horas.");
-
-    // Uma abertura, duas de segunda linha (se sobrar lista) e o resto.
-    var duas = filtradas.length > 3 ? 3 : 1;
-    abertura.replaceChildren(artigo(filtradas[0], "nt-art nt-art--abertura"));
-    segundas.replaceChildren.apply(segundas, filtradas.slice(1, duas).map(function (n) { return artigo(n, "nt-art nt-art--segunda"); }));
-    lista.replaceChildren.apply(lista, filtradas.slice(duas).map(function (n) { return artigo(n, "nt-art nt-art--linha"); }));
+    abertura.replaceChildren(artigo(filtradas[0], true));
+    var resto = filtradas.slice(1).map(function (n) { return artigo(n, false); });
+    lista.replaceChildren.apply(lista, resto.length ? resto : [el("p", "nt-aviso", "Por agora é a única notícia deste tema.")]);
   }
 
   function mostrarEstado(falhou) {
@@ -167,6 +167,7 @@
       if (!validas.length) throw new Error("vazio");
       // só redesenha quando há resumo novo, para não apagar uma conversa aberta
       if (dados.atualizado !== atualizadoEm) {
+        DESENHOS.distribuir(validas);
         noticias = validas;
         atualizadoEm = dados.atualizado;
         desenhar();
@@ -193,7 +194,6 @@
     });
   }
   escolher("[data-temas]", "tema", function (v) { tema = v; });
-  escolher("[data-ordens]", "ordem", function (v) { ordem = v; });
   document.querySelector("[data-atualizar]").addEventListener("click", carregar);
 
   // Atualiza sozinho; em segundo plano espera até a página voltar a estar visível.
@@ -202,13 +202,34 @@
     if (Date.now() - pedidoEm >= INTERVALO) carregar();
     else if (!aCarregar) mostrarEstado(false);
   }
-  document.querySelector("[data-hoje]").textContent =
-    new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).replace(/^./, function (c) { return c.toUpperCase(); }) + ".";
+  document.querySelector("[data-cto-cara]").innerHTML = DESENHOS.cto();
+  document.querySelector("[data-cto-fechar]").addEventListener("click", function () { janela.close(); });
+  janela.addEventListener("click", function (e) { if (e.target === janela) janela.close(); });
+
+  // Os olhos seguem o rato (em ecrãs táteis ficam quietos).
+  if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
+    var marcado = false;
+    addEventListener("pointermove", function (e) {
+      if (marcado) return;
+      marcado = true;
+      requestAnimationFrame(function () {
+        marcado = false;
+        document.querySelectorAll(".nt-desenho svg, .nt-perguntar svg, .nt-cto__cara svg").forEach(function (s) {
+          var r = s.getBoundingClientRect();
+          if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
+          var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) || 1;
+          var f = Math.min(1, d / 90) / d;
+          s.style.setProperty("--ox", (x * f).toFixed(2));
+          s.style.setProperty("--oy", (y * f).toFixed(2));
+        });
+      });
+    }, { passive: true });
+  }
 
   setInterval(verificar, 30 * 1000);
   document.addEventListener("visibilitychange", verificar);
   carregar();
   fetch(CTO).then(function (r) { return r.json(); }).then(function (d) {
-    if (d.ok) { ctoLigado = true; desenhar(); }
+    if (d.ok) document.body.classList.add("cto-ligado"); // só então aparecem os botões
   }).catch(function () { /* função ainda não publicada */ });
 })();
