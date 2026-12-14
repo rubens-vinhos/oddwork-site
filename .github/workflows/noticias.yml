@@ -2,9 +2,11 @@ name: noticias
 
 # Gera o resumo em português de 2 em 2 horas e guarda-o no ramo "noticias-dados",
 # para não encher o main nem obrigar a reconstruir o site.
+# O GitHub atrasa ou salta agendamentos: arranca de 30 em 30 minutos e sai logo
+# se as notícias publicadas ainda tiverem menos de 1h50.
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "17,47 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,16 +18,28 @@ concurrency:
 jobs:
   gerar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
+      - name: Ver se já é hora
+        id: hora
+        run: |
+          feito=$(curl -sf --max-time 20 "https://raw.githubusercontent.com/${{ github.repository }}/noticias-dados/noticias.json" | jq -r '.atualizado // 0' || true)
+          idade=$(( $(date +%s) - ${feito:-0} ))
+          echo "Notícias com $(( idade / 60 )) minutos."
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$idade" -ge 6600 ]; then
+            echo "gerar=sim" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.hora.outputs.gerar == 'sim'
       - name: Recolher e resumir
+        if: steps.hora.outputs.gerar == 'sim'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/dados"
           python3 scripts/noticias.py "$RUNNER_TEMP/dados/noticias.json"
       - name: Publicar no ramo de dados
+        if: steps.hora.outputs.gerar == 'sim'
         run: |
           cd "$RUNNER_TEMP/dados"
           git init -q -b noticias-dados

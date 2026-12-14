@@ -19,6 +19,7 @@ from email.utils import parsedate_to_datetime
 
 JANELA_H = 48
 QUANTAS = 30
+ESPERAS = (0, 30, 90, 180)  # segundos antes de cada volta, quando o Gemini está sobrecarregado
 TEMAS = ("ia", "web", "software", "negocios")
 FEEDS = {
     "TechCrunch": "https://techcrunch.com/feed/",
@@ -155,15 +156,22 @@ def gemini(pedido, chave):
     }).encode()
     modelos = [os.environ.get("GEMINI_MODEL") or "gemini-flash-latest", "gemini-flash-lite-latest"]
     erros = []
-    for modelo in modelos:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
-        try:
-            r = json.loads(pedir(url, corpo, {"Content-Type": "application/json", "x-goog-api-key": chave}, espera=180))
-            return json.loads(r["candidates"][0]["content"]["parts"][0]["text"])
-        except urllib.error.HTTPError as erro:
-            erros.append(f"{modelo}: HTTP {erro.code} {erro.read()[:300].decode('utf-8', 'ignore')}")
-        except Exception as erro:
-            erros.append(f"{modelo}: {erro}")
+    for espera in ESPERAS:
+        time.sleep(espera)
+        for modelo in list(modelos):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+            try:
+                r = json.loads(pedir(url, corpo, {"Content-Type": "application/json", "x-goog-api-key": chave}, espera=120))
+                return json.loads(r["candidates"][0]["content"]["parts"][0]["text"])
+            except urllib.error.HTTPError as erro:
+                erros.append(f"{modelo}: HTTP {erro.code} {erro.read()[:300].decode('utf-8', 'ignore')}")
+                if erro.code != 429 and erro.code < 500:
+                    modelos.remove(modelo)  # chave ou pedido errado: repetir não resolve
+            except Exception as erro:
+                erros.append(f"{modelo}: {erro}")
+            print(f"aviso: {erros[-1]}", file=sys.stderr)
+        if not modelos:
+            break
     sys.exit("Gemini falhou:\n" + "\n".join(erros))
 
 
