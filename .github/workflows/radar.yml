@@ -1,0 +1,48 @@
+name: radar
+
+# Radar de negócios (página /radar): uma atualização por dia, guardada no ramo "radar-dados".
+# Há quatro horas marcadas porque o GitHub salta agendamentos; sai logo se já correu nas últimas 20 horas.
+on:
+  schedule:
+    - cron: "22 5,9,13,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ver se já é hora
+        id: hora
+        run: |
+          mkdir -p "$RUNNER_TEMP/dados"
+          codigo=$(curl -s --retry 3 --max-time 20 -o "$RUNNER_TEMP/antes.json" -w '%{http_code}' "https://raw.githubusercontent.com/${{ github.repository }}/radar-dados/radar.json")
+          # só começa do zero se o ficheiro ainda não existir; noutra falha, para, para não perder o histórico
+          if [ "$codigo" = 404 ]; then rm -f "$RUNNER_TEMP/antes.json"; feito=0
+          elif [ "$codigo" = 200 ]; then feito=$(jq -r '.atualizado' "$RUNNER_TEMP/antes.json")
+          else echo "Não li o ficheiro anterior ($codigo)"; exit 1; fi
+          if [ "${{ github.event_name }}" != "schedule" ] || [ $(( $(date +%s) - feito )) -ge 72000 ]; then
+            echo "gerar=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Recolher e analisar
+        if: steps.hora.outputs.gerar == 'sim'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 scripts/radar.py "$RUNNER_TEMP/dados/radar.json" "$RUNNER_TEMP/antes.json"
+      - name: Publicar no ramo de dados
+        if: steps.hora.outputs.gerar == 'sim'
+        run: |
+          cd "$RUNNER_TEMP/dados"
+          git init -q -b radar-dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add radar.json
+          git commit -qm "Radar atualizado"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" radar-dados
