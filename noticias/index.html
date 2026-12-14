@@ -27,7 +27,7 @@
     })(document.documentElement);
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
-  <link rel="stylesheet" href="/noticias/noticias.css?v=4">
+  <link rel="stylesheet" href="/noticias/noticias.css?v=5">
 </head>
 <body class="noticias">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -54,7 +54,7 @@
     </defs>
   </svg>
 
-  <a class="saltar" href="#lista">Saltar para as notícias</a>
+  <a class="saltar" href="#noticias">Saltar para as notícias</a>
 
   <div class="noite">
     <header class="topo">
@@ -64,42 +64,39 @@
         <a class="botao botao--peq" href="/">Diagnóstico grátis</a>
       </nav>
     </header>
-    <div class="nt-hero">
-      <div>
-        <p class="nt-vivo"><i aria-hidden="true"></i>No ar</p>
-        <h1>the<em>odd</em> news</h1>
-        <p class="nt-lead">Os babuínos contam o mais importante da tecnologia, em português. Atualiza de 30 em 30 minutos.</p>
-      </div>
-      <img src="/noticias/babuinos.svg" width="640" height="484" alt="Dois babuínos de fato e óculos a apresentar o theodd news">
-    </div>
   </div>
 
-  <main class="nt">
-    <div class="nt-filtros">
-      <div class="nt-grupo" role="group" aria-label="Tema" data-temas>
-        <button type="button" data-tema="tudo" aria-pressed="true">Tudo</button>
-        <button type="button" data-tema="ia" aria-pressed="false">IA</button>
-        <button type="button" data-tema="web" aria-pressed="false">Web</button>
-        <button type="button" data-tema="software" aria-pressed="false">Software</button>
-        <button type="button" data-tema="negocios" aria-pressed="false">Negócios digitais</button>
-      </div>
-      <div class="nt-grupo nt-grupo--ordem" role="group" aria-label="Ordenar" data-ordens>
-        <button type="button" data-ordem="alta" aria-pressed="true">Mais importantes</button>
-        <button type="button" data-ordem="recentes" aria-pressed="false">Recentes</button>
+  <main>
+    <div class="noite nt-frente">
+      <div class="nt-larg">
+        <div class="nt-cabeca">
+          <h1>the<em>odd</em> news</h1>
+          <p>Tecnologia para quem tem um negócio, resumida em português. <time data-hoje></time></p>
+        </div>
+        <div class="nt-temas" role="group" aria-label="Tema" data-temas>
+          <button type="button" data-tema="tudo" aria-pressed="true">Tudo</button>
+          <button type="button" data-tema="ia" aria-pressed="false">IA</button>
+          <button type="button" data-tema="web" aria-pressed="false">Web</button>
+          <button type="button" data-tema="software" aria-pressed="false">Software</button>
+          <button type="button" data-tema="negocios" aria-pressed="false">Negócios digitais</button>
+        </div>
+        <div class="nt-abertura" id="noticias" data-abertura></div>
       </div>
     </div>
 
-    <div class="nt-estado">
-      <p data-estado role="status">A carregar as notícias…</p>
-      <button type="button" class="link" data-atualizar>Atualizar</button>
+    <div class="nt-larg nt-corpo">
+      <div class="nt-barra">
+        <p><span data-estado role="status">A carregar as notícias…</span> <button type="button" class="link" data-atualizar>Atualizar</button></p>
+        <div class="nt-ordem" role="group" aria-label="Ordenar" data-ordens>
+          <button type="button" data-ordem="alta" aria-pressed="true">Mais importantes</button>
+          <button type="button" data-ordem="recentes" aria-pressed="false">Mais recentes</button>
+        </div>
+      </div>
+      <div class="nt-segundas" data-segundas></div>
+      <div class="nt-lista" id="lista" aria-busy="true"></div>
+      <noscript><p class="nt-aviso">Ative o JavaScript para ver as notícias.</p></noscript>
+      <p class="nt-nota">Atualizado de 30 em 30 minutos. Fontes: TechCrunch, The Verge, Ars Technica, Hacker News, Pplware, Tecnoblog e TeK SAPO (últimas 48 horas). A seleção, a tradução e os resumos são feitos por inteligência artificial e podem ter erros: confirme na fonte.</p>
     </div>
-
-    <ol class="nt-lista" id="lista" aria-busy="true">
-      <li class="nt-fantasma" aria-hidden="true"></li><li class="nt-fantasma" aria-hidden="true"></li><li class="nt-fantasma" aria-hidden="true"></li><li class="nt-fantasma" aria-hidden="true"></li><li class="nt-fantasma" aria-hidden="true"></li>
-    </ol>
-    <noscript><p class="nt-aviso">Ative o JavaScript para ver as notícias.</p></noscript>
-
-    <p class="nt-nota">Fontes: TechCrunch, The Verge, Ars Technica, Hacker News, Pplware, Tecnoblog e TeK SAPO (últimas 48 horas). A seleção, a tradução e os resumos são feitos por inteligência artificial e podem ter erros: confirme na fonte.</p>
   </main>
 
   <footer class="rodape">
@@ -111,6 +108,6 @@
     <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
   </footer>
 
-  <script src="/noticias/noticias.js?v=5"></script>
+  <script src="/noticias/noticias.js?v=6"></script>
 </body>
 </html>

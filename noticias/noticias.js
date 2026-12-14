@@ -5,9 +5,12 @@
   var DADOS = "https://raw.githubusercontent.com/rubens-vinhos/oddwork-site/noticias-dados/noticias.json";
   var INTERVALO = 10 * 60 * 1000;
   // Projeto Supabase próprio das notícias (theodd-news), separado do resto do site.
-  var BABUINO = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/babuino";
-  var babuinoLigado = false; // o botão só aparece quando a função responder
+  var CTO = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/babuino";
+  var ctoLigado = false; // o botão só aparece quando a função responder
 
+  var TEMAS = { ia: "IA", web: "Web", software: "Software", negocios: "Negócios digitais" };
+  var abertura = document.querySelector("[data-abertura]");
+  var segundas = document.querySelector("[data-segundas]");
   var lista = document.getElementById("lista");
   var estado = document.querySelector("[data-estado]");
   var noticias = [];
@@ -40,41 +43,43 @@
   }
 
   function mensagem(texto, comBotao) {
-    var li = el("li", "nt-aviso", texto);
+    var p = el("p", "nt-aviso", texto);
     if (comBotao) {
       var b = el("button", "botao botao--peq", "Tentar outra vez");
       b.type = "button";
       b.addEventListener("click", carregar);
-      li.append(el("br"), b);
+      p.append(el("br"), b);
     }
-    lista.replaceChildren(li);
+    abertura.replaceChildren();
+    segundas.replaceChildren();
+    lista.replaceChildren(p);
   }
 
   function conversa(n) {
-    var caixa = el("div", "nt-chat");
-    var sugestoes = el("div", "nt-chat__sugestoes");
+    var caixa = el("div", "nt-cto");
+    var sugestoes = el("div", "nt-cto__sugestoes");
     var respostas = el("div");
     respostas.setAttribute("aria-live", "polite");
     var form = el("form");
     var campo = el("input");
-    campo.type = "text"; campo.maxLength = 300; campo.placeholder = "O que não percebeu?";
-    campo.setAttribute("aria-label", "A sua pergunta ao babuíno");
+    campo.type = "text"; campo.maxLength = 300; campo.placeholder = "Escreva a sua pergunta";
+    campo.setAttribute("aria-label", "A sua pergunta ao CTO");
     var enviar = el("button", "botao botao--peq", "Perguntar");
     enviar.type = "submit";
 
     function perguntar(pergunta) {
       if (!pergunta || enviar.disabled) return;
       enviar.disabled = true;
-      var r = el("p", "nt-chat__r", "O babuíno está a pensar…");
-      respostas.append(el("p", "nt-chat__q", pergunta), r);
-      fetch(BABUINO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: n.fontes[0].url, pergunta: pergunta }) })
+      var r = el("p", "nt-cto__r", "A preparar a resposta…");
+      respostas.append(el("p", "nt-cto__q", pergunta), r);
+      fetch(CTO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: n.fontes[0].url, pergunta: pergunta }) })
         .then(function (x) { return x.json(); })
-        .then(function (d) { r.textContent = (d.texto || d.erro || "Não consegui responder.").replace(/\*+/g, ""); })
-        .catch(function () { r.textContent = "Não consegui falar com o babuíno. Tente outra vez."; })
+        .then(function (d) { r.textContent = (d.texto || d.erro || "Não foi possível responder. Tente outra vez.").replace(/\*+/g, ""); })
+        .catch(function () { r.textContent = "Não foi possível responder. Verifique a ligação e tente outra vez."; })
         .finally(function () { enviar.disabled = false; });
     }
 
-    ["Explica em palavras simples", "O que muda para o meu negócio?"].forEach(function (t) {
+    ["Explique em palavras simples", "O que muda para o meu negócio?"].forEach(function (t) {
       var b = el("button", null, t);
       b.type = "button";
       b.addEventListener("click", function () { perguntar(t); });
@@ -82,25 +87,46 @@
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (enviar.disabled) return;
       perguntar(campo.value.trim());
       campo.value = "";
     });
     form.append(campo, enviar);
-    caixa.append(sugestoes, respostas, form, el("p", "nt-chat__aviso", "Respostas feitas por IA (Google), podem ter erros. Não escreva dados pessoais."));
+    caixa.append(sugestoes, respostas, form, el("p", "nt-cto__aviso", "O CTO é um assistente de inteligência artificial (Google) e pode errar. Não escreva dados pessoais."));
     return caixa;
   }
 
-  function botaoBabuino(n) {
-    var b = el("button", "nt-perguntar", "Pergunte ao babuíno");
+  function botaoCto(n, artigo) {
+    var b = el("button", "nt-perguntar", "Pergunte ao CTO");
     b.type = "button";
     b.setAttribute("aria-expanded", "false");
     var caixa = null;
     b.addEventListener("click", function () {
-      if (!caixa) { caixa = conversa(n); b.after(caixa); }
+      if (!caixa) { caixa = conversa(n); artigo.append(caixa); }
       else caixa.hidden = !caixa.hidden;
       b.setAttribute("aria-expanded", String(!caixa.hidden));
     });
     return b;
+  }
+
+  function artigo(n, classe) {
+    var a = el("article", classe);
+    var etiqueta = el("p", "nt-etiqueta");
+    etiqueta.append(el("b", null, TEMAS[n.tema] || "Software"), el("span", null, haQuanto(n.quando)));
+    var texto = el("div", "nt-texto");
+    var titulo = el("h2");
+    titulo.append(ligacao(n.fontes[0].url, n.titulo));
+    texto.append(titulo, el("p", "nt-resumo", n.resumo));
+    var pe = el("div", "nt-pe");
+    var fontes = el("p", "nt-fontes", n.fontes.length > 1 ? "Fontes: " : "Fonte: ");
+    n.fontes.filter(function (f) { return /^https?:\/\//.test(f.url); }).forEach(function (f, i) {
+      if (i) fontes.append(", ");
+      fontes.append(ligacao(f.url, f.nome));
+    });
+    if (ctoLigado) pe.append(botaoCto(n, a));
+    pe.append(fontes);
+    a.append(etiqueta, texto, pe);
+    return a;
   }
 
   function desenhar() {
@@ -109,28 +135,16 @@
     if (ordem === "recentes") filtradas.sort(function (a, b) { return b.quando - a.quando; });
     if (!filtradas.length) return mensagem("Sem notícias deste tema nas últimas 48 horas.");
 
-    lista.replaceChildren.apply(lista, filtradas.map(function (n, i) {
-      var destaque = ordem === "alta" && i < 3;
-      var li = el("li", destaque ? "destaque" : null);
-      var corpo = el("div");
-      var titulo = el("h2");
-      titulo.append(ligacao(n.fontes[0].url, n.titulo));
-      var meta = el("p", "nt-meta");
-      if (destaque) meta.append(el("span", "nt-selo", "Em destaque"));
-      meta.append(el("span", null, haQuanto(n.quando)));
-      n.fontes.forEach(function (f) {
-        if (/^https?:\/\//.test(f.url)) meta.append(ligacao(f.url, f.nome));
-      });
-      corpo.append(titulo, el("p", "nt-resumo", n.resumo), meta);
-      if (babuinoLigado) corpo.append(botaoBabuino(n));
-      li.append(el("span", "nt-n", String(i + 1)), corpo);
-      return li;
-    }));
+    // Uma abertura, duas de segunda linha (se sobrar lista) e o resto.
+    var duas = filtradas.length > 3 ? 3 : 1;
+    abertura.replaceChildren(artigo(filtradas[0], "nt-art nt-art--abertura"));
+    segundas.replaceChildren.apply(segundas, filtradas.slice(1, duas).map(function (n) { return artigo(n, "nt-art nt-art--segunda"); }));
+    lista.replaceChildren.apply(lista, filtradas.slice(duas).map(function (n) { return artigo(n, "nt-art nt-art--linha"); }));
   }
 
   function mostrarEstado(falhou) {
     if (!atualizadoEm) { estado.textContent = falhou ? "Sem notícias de momento." : "A carregar as notícias…"; return; }
-    var quando = "Resumo atualizado " + haQuanto(atualizadoEm);
+    var quando = "Atualizado " + haQuanto(atualizadoEm);
     estado.textContent = falhou ? "Não foi possível atualizar. " + quando + "." : quando + ".";
   }
 
@@ -188,10 +202,13 @@
     if (Date.now() - pedidoEm >= INTERVALO) carregar();
     else if (!aCarregar) mostrarEstado(false);
   }
+  document.querySelector("[data-hoje]").textContent =
+    new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date()).replace(/^./, function (c) { return c.toUpperCase(); }) + ".";
+
   setInterval(verificar, 30 * 1000);
   document.addEventListener("visibilitychange", verificar);
   carregar();
-  fetch(BABUINO).then(function (r) { return r.json(); }).then(function (d) {
-    if (d.ok) { babuinoLigado = true; desenhar(); }
+  fetch(CTO).then(function (r) { return r.json(); }).then(function (d) {
+    if (d.ok) { ctoLigado = true; desenhar(); }
   }).catch(function () { /* função ainda não publicada */ });
 })();
