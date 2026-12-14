@@ -1,9 +1,9 @@
 name: noticias
 
-# Gera o resumo em português de 2 em 2 horas e guarda-o no ramo "noticias-dados",
+# Gera o resumo em português de 30 em 30 minutos e guarda-o no ramo "noticias-dados",
 # para não encher o main nem obrigar a reconstruir o site.
-# O GitHub atrasa ou salta agendamentos: arranca de 30 em 30 minutos e sai logo
-# se as notícias publicadas ainda tiverem menos de 1h50.
+# Quem dá a hora é o Supabase (supabase/noticias-relogio.sql), porque o GitHub salta agendamentos.
+# O agendamento daqui é só reserva: sai logo se as notícias tiverem menos de 45 minutos.
 on:
   schedule:
     - cron: "17,47 * * * *"
@@ -26,7 +26,7 @@ jobs:
           feito=$(curl -sf --max-time 20 "https://raw.githubusercontent.com/${{ github.repository }}/noticias-dados/noticias.json" | jq -r '.atualizado // 0' || true)
           idade=$(( $(date +%s) - ${feito:-0} ))
           echo "Notícias com $(( idade / 60 )) minutos."
-          if [ "${{ github.event_name }}" != "schedule" ] || [ "$idade" -ge 6600 ]; then
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$idade" -ge 2700 ]; then
             echo "gerar=sim" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
