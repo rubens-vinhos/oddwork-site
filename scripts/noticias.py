@@ -19,7 +19,8 @@ from email.utils import parsedate_to_datetime
 
 JANELA_H = 48
 QUANTAS = 30
-ESPERAS = (0, 30, 90, 180)  # segundos antes de cada volta, quando o Gemini está sobrecarregado
+ESPERAS = (0, 20, 45, 90, 150, 240)  # segundos antes de cada volta, quando o Gemini está sobrecarregado
+PRAZO = 18 * 60  # desiste a tempo de não chocar com a atualização seguinte (de 30 em 30 minutos)
 TEMAS = ("ia", "web", "software", "negocios")
 FEEDS = {
     "TechCrunch": "https://techcrunch.com/feed/",
@@ -149,20 +150,46 @@ ENTRADAS:
 {entradas}"""
 
 
+def modelos_flash(chave):
+    """Os dois habituais primeiro; depois, como reserva, os outros Flash de texto que a chave permite."""
+    base = [os.environ.get("GEMINI_MODEL") or "gemini-flash-latest", "gemini-flash-lite-latest"]
+    try:
+        lista = json.loads(pedir("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", cabecalhos={"x-goog-api-key": chave}))
+        nomes = [
+            m["name"].removeprefix("models/") for m in lista["models"]
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+        ]
+    except Exception as erro:
+        print(f"aviso: lista de modelos falhou ({erro})", file=sys.stderr)
+        return base
+    outros = [n for n in nomes if re.fullmatch(r"gemini-\d+(\.\d+)?-flash(-lite)?(-preview[\w-]*)?", n) and not re.search(r"image|tts|live|audio", n)]
+    # estáveis antes das versões de teste; as mais recentes primeiro
+    outros.sort(key=lambda n: ("preview" in n, -float(n.split("-")[1])))
+    return list(dict.fromkeys(base + outros))[:7]
+
+
 def gemini(pedido, chave):
     corpo = json.dumps({
         "contents": [{"parts": [{"text": pedido}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.3},
     }).encode()
-    modelos = [os.environ.get("GEMINI_MODEL") or "gemini-flash-latest", "gemini-flash-lite-latest"]
+    modelos = modelos_flash(chave)
+    print("modelos: " + ", ".join(modelos), file=sys.stderr)
+    fim = time.monotonic() + PRAZO
     erros = []
     for espera in ESPERAS:
+        if not modelos or time.monotonic() + espera > fim:
+            break
         time.sleep(espera)
         for modelo in list(modelos):
+            if time.monotonic() > fim:
+                break
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
             try:
                 r = json.loads(pedir(url, corpo, {"Content-Type": "application/json", "x-goog-api-key": chave}, espera=120))
-                return json.loads(r["candidates"][0]["content"]["parts"][0]["text"])
+                escolhas = json.loads(r["candidates"][0]["content"]["parts"][0]["text"])
+                print(f"respondeu: {modelo}", file=sys.stderr)
+                return escolhas
             except urllib.error.HTTPError as erro:
                 erros.append(f"{modelo}: HTTP {erro.code} {erro.read()[:300].decode('utf-8', 'ignore')}")
                 if erro.code != 429 and erro.code < 500:
@@ -170,8 +197,6 @@ def gemini(pedido, chave):
             except Exception as erro:
                 erros.append(f"{modelo}: {erro}")
             print(f"aviso: {erros[-1]}", file=sys.stderr)
-        if not modelos:
-            break
     sys.exit("Gemini falhou:\n" + "\n".join(erros))
 
 
