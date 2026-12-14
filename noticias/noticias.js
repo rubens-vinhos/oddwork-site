@@ -1,4 +1,4 @@
-// Notícias de tecnologia em português. O ficheiro é gerado de 2 em 2 horas por scripts/noticias.py
+// Notícias de tecnologia em português. O ficheiro é gerado de 30 em 30 minutos por scripts/noticias.py
 // (GitHub Actions) e guardado no ramo "noticias-dados".
 (function () {
   "use strict";
