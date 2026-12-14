@@ -53,6 +53,14 @@
     lista.replaceChildren(p);
   }
 
+  // A IA por vezes está sobrecarregada (503): insiste antes de mostrar o erro.
+  function pedirCto(corpo, tentativas) {
+    return fetch(CTO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) }).then(function (x) {
+      if (x.status !== 503 || tentativas <= 1) return x.json();
+      return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { return pedirCto(corpo, tentativas - 1); });
+    });
+  }
+
   function conversa(n) {
     var caixa = el("div");
     caixa.append(el("h3", null, n.titulo), el("p", "nt-cto__resumo", n.resumo));
@@ -71,8 +79,7 @@
       enviar.disabled = true;
       var r = el("p", "nt-cto__r", "A preparar a resposta…");
       respostas.append(el("p", "nt-cto__q", pergunta), r);
-      fetch(CTO, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: n.fontes[0].url, pergunta: pergunta }) })
-        .then(function (x) { return x.json(); })
+      pedirCto({ url: n.fontes[0].url, pergunta: pergunta }, 3)
         .then(function (d) { r.textContent = (d.texto || d.erro || "Não foi possível responder. Tente outra vez.").replace(/\*+/g, ""); })
         .catch(function () { r.textContent = "Não foi possível responder. Verifique a ligação e tente outra vez."; })
         .finally(function () { enviar.disabled = false; });
@@ -102,13 +109,6 @@
     janela.showModal();
   }
 
-  function desenho(n) {
-    var d = el("div", "nt-desenho");
-    d.style.backgroundColor = n.fundo;
-    d.innerHTML = DESENHOS.noticia(n); // SVG fixo, sem texto da notícia
-    return d;
-  }
-
   function primeiraFrase(t) {
     var m = /^.{25,}?[.!?](?=\s+[A-ZÀ-Ú]|$)/.exec(t);
     return m ? m[0] : t;
@@ -120,16 +120,17 @@
     var titulo = el(principal ? "h2" : "h3");
     titulo.append(ligacao(n.fontes[0].url, n.titulo));
     var pe = el("div", "nt-pe");
-    var cto = el("button", "nt-perguntar");
+    var cto = el("button", principal ? "botao nt-perguntar" : "nt-perguntar", "Pergunte ao CTO");
     cto.type = "button";
-    cto.innerHTML = DESENHOS.cto();
-    cto.append("Pergunte ao CTO");
     cto.addEventListener("click", function () { abrirCto(n); });
     var fonte = ligacao(n.fontes[0].url, "Ler em " + n.fontes[0].nome);
     fonte.className = "nt-fonte";
     pe.append(cto, fonte);
-    texto.append(el("p", "nt-etiqueta", (TEMAS[n.tema] || "Software") + ", " + haQuanto(n.quando)), titulo, el("p", "nt-resumo", principal ? n.resumo : primeiraFrase(n.resumo)), pe);
-    a.append(desenho(n), texto);
+    var etiqueta = el("p", "nt-etiqueta");
+    etiqueta.append(el("b", null, TEMAS[n.tema] || "Software"), el("span", null, haQuanto(n.quando)));
+    texto.append(etiqueta, titulo, el("p", "nt-resumo", principal ? n.resumo : primeiraFrase(n.resumo)), pe);
+    a.append(texto);
+    if (principal) a.insertAdjacentHTML("beforeend", '<svg class="nt-simbolo" viewBox="-420 -420 840 840" fill="currentColor" aria-hidden="true"><use href="#simbolo"/></svg>');
     return a;
   }
 
@@ -167,7 +168,6 @@
       if (!validas.length) throw new Error("vazio");
       // só redesenha quando há resumo novo, para não apagar uma conversa aberta
       if (dados.atualizado !== atualizadoEm) {
-        DESENHOS.distribuir(validas);
         noticias = validas;
         atualizadoEm = dados.atualizado;
         desenhar();
@@ -202,29 +202,8 @@
     if (Date.now() - pedidoEm >= INTERVALO) carregar();
     else if (!aCarregar) mostrarEstado(false);
   }
-  document.querySelector("[data-cto-cara]").innerHTML = DESENHOS.cto();
   document.querySelector("[data-cto-fechar]").addEventListener("click", function () { janela.close(); });
   janela.addEventListener("click", function (e) { if (e.target === janela) janela.close(); });
-
-  // Os olhos seguem o rato (em ecrãs táteis ficam quietos).
-  if (matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) {
-    var marcado = false;
-    addEventListener("pointermove", function (e) {
-      if (marcado) return;
-      marcado = true;
-      requestAnimationFrame(function () {
-        marcado = false;
-        document.querySelectorAll(".nt-desenho svg, .nt-perguntar svg, .nt-cto__cara svg").forEach(function (s) {
-          var r = s.getBoundingClientRect();
-          if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
-          var x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) || 1;
-          var f = Math.min(1, d / 90) / d;
-          s.style.setProperty("--ox", (x * f).toFixed(2));
-          s.style.setProperty("--oy", (y * f).toFixed(2));
-        });
-      });
-    }, { passive: true });
-  }
 
   setInterval(verificar, 30 * 1000);
   document.addEventListener("visibilitychange", verificar);

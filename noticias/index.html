@@ -27,7 +27,7 @@
     })(document.documentElement);
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
-  <link rel="stylesheet" href="/noticias/noticias.css?v=6">
+  <link rel="stylesheet" href="/noticias/noticias.css?v=7">
 </head>
 <body class="noticias">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -66,38 +66,32 @@
     </header>
   </div>
 
-  <main>
-    <div class="noite nt-frente">
-      <div class="nt-larg">
-        <div class="nt-cabeca">
-          <h1>the<em>odd</em> news</h1>
-          <p>As novidades da tecnologia, explicadas sem complicar.</p>
-        </div>
-        <div class="nt-temas" role="group" aria-label="Tema" data-temas>
-          <button type="button" data-tema="tudo" aria-pressed="true">Tudo</button>
-          <button type="button" data-tema="ia" aria-pressed="false">IA</button>
-          <button type="button" data-tema="web" aria-pressed="false">Web</button>
-          <button type="button" data-tema="software" aria-pressed="false">Software</button>
-          <button type="button" data-tema="negocios" aria-pressed="false">Negócios digitais</button>
-        </div>
-        <div class="nt-abertura" id="noticias" data-abertura></div>
-      </div>
+  <main class="nt-larg">
+    <div class="nt-cabeca">
+      <h1>the<em>odd</em> news</h1>
+      <p>As novidades da tecnologia, explicadas sem complicar.</p>
     </div>
+    <div class="nt-temas" role="group" aria-label="Tema" data-temas>
+      <button type="button" data-tema="tudo" aria-pressed="true">Tudo</button>
+      <button type="button" data-tema="ia" aria-pressed="false">IA</button>
+      <button type="button" data-tema="web" aria-pressed="false">Web</button>
+      <button type="button" data-tema="software" aria-pressed="false">Software</button>
+      <button type="button" data-tema="negocios" aria-pressed="false">Negócios digitais</button>
+    </div>
+    <div class="nt-abertura" id="noticias" data-abertura></div>
 
-    <div class="nt-larg nt-corpo">
-      <div class="nt-barra">
-        <h2>Mais notícias</h2>
-        <p><span data-estado role="status">A carregar as notícias…</span> <button type="button" class="link" data-atualizar>Atualizar</button></p>
-      </div>
-      <div class="nt-grelha" id="lista" aria-busy="true"></div>
-      <noscript><p class="nt-aviso">Ative o JavaScript para ver as notícias.</p></noscript>
-      <p class="nt-nota">Fontes: TechCrunch, The Verge, Ars Technica, Hacker News, Pplware, Tecnoblog e TeK SAPO (últimas 48 horas). A seleção, a tradução e os resumos são feitos por inteligência artificial e podem ter erros: confirme na fonte.</p>
+    <div class="nt-barra">
+      <h2>Mais notícias</h2>
+      <p><span data-estado role="status">A carregar as notícias…</span> <button type="button" class="link" data-atualizar>Atualizar</button></p>
     </div>
+    <div class="nt-grelha" id="lista" aria-busy="true"></div>
+    <noscript><p class="nt-aviso">Ative o JavaScript para ver as notícias.</p></noscript>
+    <p class="nt-nota">Fontes: TechCrunch, The Verge, Ars Technica, Hacker News, Pplware, Tecnoblog e TeK SAPO (últimas 48 horas). A seleção, a tradução e os resumos são feitos por inteligência artificial e podem ter erros: confirme na fonte.</p>
   </main>
 
   <dialog class="nt-cto" data-cto aria-labelledby="cto-titulo">
     <div class="nt-cto__topo">
-      <span class="nt-cto__cara" data-cto-cara></span>
+      <svg class="nt-cto__simbolo" viewBox="-420 -420 840 840" fill="currentColor" aria-hidden="true"><use href="#simbolo"/></svg>
       <h2 id="cto-titulo">Pergunte ao CTO</h2>
       <button type="button" class="nt-cto__fechar" data-cto-fechar aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
     </div>
@@ -113,7 +107,6 @@
     <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
   </footer>
 
-  <script src="/noticias/desenhos.js?v=1"></script>
-  <script src="/noticias/noticias.js?v=7"></script>
+  <script src="/noticias/noticias.js?v=8"></script>
 </body>
 </html>
