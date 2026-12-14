@@ -23,6 +23,13 @@
 .rd-mais-info dd { margin: .15rem 0 0; color: #454C61; }
 .rd-mais-info blockquote { margin: .15rem 0 0; color: #454C61; font-style: italic; overflow-wrap: anywhere; }
 [data-filtros] { margin-bottom: 1.4rem; }
-.rd-mais { margin-top: 2.5rem; }
-@media (max-width: 960px) { .rd-ideias { grid-template-columns: 1fr; gap: 2.2rem; } }
-@media (max-width: 620px) { .rd-semana { margin-bottom: 2.75rem; padding: 1.75rem 1.4rem; border-radius: 1.25rem; } }
+.rd-atalhos { margin-top: 4rem; }
+.rd-atalhos h2 { font: 700 1.6rem/1.2 var(--titulos); letter-spacing: -.025em; }
+.rd-atalhos > p { max-width: 40rem; margin-top: .6rem; color: var(--suave); }
+.rd-atalhos ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2.5rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.rd-atalhos a { display: block; padding: 1rem 0; border-bottom: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
+.rd-atalhos b { display: block; font: 600 1.05rem var(--titulos); }
+.rd-atalhos span { color: var(--suave); font-size: .9rem; }
+.rd-atalhos a:hover b { text-decoration: underline; text-decoration-color: var(--laranja); text-decoration-thickness: 2px; text-underline-offset: .3em; }
+@media (max-width: 960px) { .rd-ideias { grid-template-columns: 1fr; gap: 2.2rem; } .rd-atalhos ul { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .rd-atalhos ul { grid-template-columns: 1fr; } .rd-semana { margin-bottom: 2.75rem; padding: 1.75rem 1.4rem; border-radius: 1.25rem; } }
