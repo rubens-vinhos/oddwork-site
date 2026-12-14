@@ -18,7 +18,8 @@ import urllib.parse
 from noticias import SUSPEITO, gemini, limpar, pedir
 
 HN = "https://hn.algolia.com/api/v1/search"
-DIAS = 400            # relatos mais antigos já dizem pouco
+VERSAO = 2            # subir quando as regras mudam: volta a analisar tudo
+DIAS = 550            # relatos mais antigos já dizem pouco
 POR_VOLTA = 30        # relatos novos analisados de cada vez
 MAXIMO = 80           # projetos guardados
 MINIMO_MES = 500      # abaixo disto ainda não é "dinheiro a sério"
@@ -27,7 +28,10 @@ PESQUISAS = ("side projects making $500/month", "side-projects that generate rev
 TOPICO = re.compile(r"ask hn.*(side.?project|micro.?saas|mrr|revenue|one.?person|solo|indie)", re.I)
 DINHEIRO = re.compile(r"[$€£]\s?\d|\d\s?[kKmM]?\s?(€|USD|EUR|dollars|euros)|\b(MRR|ARR)\b")
 ENDERECO = re.compile(r"https?://[^\s<>\"')\]]+|\b(?:[a-z0-9-]+\.)+(?:com|io|ai|app|dev|net|org|co|cc|pro|me|so|xyz|pt|eu)\b(?:/[^\s<>\"')\]]*)?", re.I)
-NUMERO = re.compile(r"(\d[\d.,]*)\s?([kKmM])?(?![a-zA-Z])")
+NUMERO = re.compile(r"(\d[\d.,]*)(?:\s?([kKmM])(?![a-zA-Z]))?")
+QUANTIA = re.compile(r"[$€£]\s?\d[\d.,]*(?:\s?[kKmM](?![a-zA-Z]))?|\d[\d.,]*(?:\s?[kKmM])?\s?(?:[$€£]|USD|EUR|MRR|ARR|dollars|euros)")
+# não é faturação regular do próprio projeto: vendas de terceiros, metas, valores únicos ou projetos já vendidos
+DUVIDOSO = re.compile(r"\bGMV\b|on (the|its) way|\bgoal\b|\bfirst \$|\bwas making|\bused to|exited|hop(e|ing) to|aim", re.I)
 
 
 def texto_hn(t):
@@ -80,8 +84,9 @@ PEDIDO = """Ajudas uma pessoa em Portugal que faz sites, automações e pequenos
 (tipo "proprio") e empresas com investidores (tipo "investimento").
 
 Escolhe só produtos de software, sites, automações, apps ou IA que uma ou duas pessoas conseguissem fazer.
-Ignora: trading, apostas, cripto, conteúdo para adultos, consultoria, lojas de produtos físicos e relatos sem faturação clara.
-Nos "proprio", só entram os que dizem quanto o projeto fatura. Dos "investimento", escolhe no máximo 3.
+Ignora: trading, apostas, cripto, conteúdo para adultos, consultoria e trabalho à hora, lojas de produtos físicos, projetos já vendidos ou
+parados, relatos sem faturação clara e relatos que não explicam o que o produto faz.
+Nos "proprio", só entram os que dizem quanto o projeto fatura com regularidade (não metas, nem um pagamento único). Dos "investimento", escolhe no máximo 3.
 Se um relato fala de vários produtos, usa só o que fatura mais.
 
 Para cada um, em português de Portugal (nunca do Brasil), frases curtas e simples:
@@ -148,8 +153,12 @@ def faturacao(e, texto):
         valor = float(e.get("valor"))
     except (TypeError, ValueError):
         return None
-    if not citacao or juntar(citacao) not in juntar(texto) or not any(abs(n - valor) < 0.01 * valor for n in numeros(citacao)):
+    if not citacao or juntar(citacao) not in juntar(texto) or DUVIDOSO.search(citacao):
         return None
+    if not any(abs(n - valor) < 0.01 * valor for n in numeros(citacao)):
+        return None
+    # "uns meses 10 mil, outros 100": conta sempre o valor mais baixo
+    valor = min([valor, *(n for q in QUANTIA.findall(citacao) for n in numeros(q))])
     if e.get("moeda") not in ("$", "€", "£") or e.get("periodo") not in ("mes", "ano", "total"):
         return None
     if valor / {"mes": 1, "ano": 12, "total": 12}[e["periodo"]] < MINIMO_MES:
@@ -211,6 +220,8 @@ def main():
             antes = json.load(f)
     except (IndexError, OSError, ValueError):
         antes = {}
+    if antes.get("versao") != VERSAO:
+        antes = {}
     agora = int(time.time())
     vistos = antes.get("vistos") or []
     projetos = [p for p in antes.get("projetos") or [] if p["tipo"] == "investimento" or agora - p["quando"] < DIAS * 86400]
@@ -221,7 +232,7 @@ def main():
             novos = [c for c in financiadas() if c["id"] not in vistos] + novos
         except Exception as erro:
             print(f"aviso: Y Combinator falhou ({erro})", file=sys.stderr)
-    for volta in range(1 if projetos else 3):  # a primeira vez analisa mais, para a página não nascer vazia
+    for volta in range(1 if projetos else 4):  # a primeira vez analisa mais, para a página não nascer vazia
         lote = novos[volta * POR_VOLTA:(volta + 1) * POR_VOLTA]
         if not lote:
             break
@@ -243,7 +254,7 @@ def main():
         if novas:
             ideias, tendencias, semana_em = novas, tend, agora
     with open(sys.argv[1], "w", encoding="utf-8") as f:
-        json.dump({"atualizado": agora, "semana_em": semana_em, "ideias": ideias, "tendencias": tendencias,
+        json.dump({"versao": VERSAO, "atualizado": agora, "semana_em": semana_em, "ideias": ideias, "tendencias": tendencias,
                    "projetos": projetos, "vistos": vistos[-2000:]}, f, ensure_ascii=False)
     print(f"{len(projetos)} projetos, {len(ideias)} ideias, {len(tendencias)} tendências.")
 

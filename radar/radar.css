@@ -1,0 +1,28 @@
+/* /radar: usa a base de /noticias (noticias.css); aqui só o que é próprio. */
+.rd-semana { margin: .4rem 0 4rem; padding: 3rem; border-radius: 1.75rem; background: var(--noite); color: #fff; }
+.rd-semana h2 { font: 700 1.6rem/1.2 var(--titulos); letter-spacing: -.025em; }
+.rd-ideias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; margin-top: 1.8rem; }
+.rd-ideia { display: flex; flex-direction: column; }
+.rd-ideia h3 { font: 700 1.3rem/1.3 var(--titulos); letter-spacing: -.02em; text-wrap: balance; }
+.rd-ideia p { margin-top: .8rem; color: #CDD3E1; }
+.rd-ideia .rd-passo b { display: block; color: #FF9A5F; font-weight: 600; }
+.rd-ideia .rd-origem { margin-top: auto; padding-top: 1rem; color: #B4BCD0; font-size: .875rem; }
+.rd-tend { margin-top: 2.4rem; padding-top: 1.6rem; border-top: 1px solid var(--noite-linha); color: #CDD3E1; }
+.rd-tend h3 { color: #fff; font: 700 1.05rem/1.3 var(--titulos); }
+.rd-tend p { margin-top: .5rem; max-width: 46rem; }
+
+.rd-valor { margin-top: .9rem; font: 700 2rem/1.1 var(--titulos); letter-spacing: -.035em; }
+.rd-valor small { color: var(--suave); font: 500 .95rem var(--titulos); letter-spacing: 0; }
+.rd-valor--sem { color: var(--suave); font-size: 1.15rem; line-height: 1.75; letter-spacing: -.01em; }
+.nt-grelha .nt-art .nt-resumo { margin-bottom: 1rem; }
+.nt-grelha { align-items: start; }
+.rd-mais-info summary { display: inline-flex; align-items: center; min-height: 2.75rem; font: 600 .95rem var(--titulos); text-decoration: underline; text-decoration-color: var(--laranja); text-decoration-thickness: 2px; text-underline-offset: .35em; cursor: pointer; list-style: none; }
+.rd-mais-info summary::-webkit-details-marker { display: none; }
+.rd-mais-info dl { margin: .5rem 0 1rem; }
+.rd-mais-info dt { margin-top: .9rem; font: 600 .9rem var(--titulos); }
+.rd-mais-info dd { margin: .15rem 0 0; color: #454C61; }
+.rd-mais-info blockquote { margin: .15rem 0 0; color: #454C61; font-style: italic; overflow-wrap: anywhere; }
+[data-filtros] { margin-bottom: 1.4rem; }
+.rd-mais { margin-top: 2.5rem; }
+@media (max-width: 960px) { .rd-ideias { grid-template-columns: 1fr; gap: 2.2rem; } }
+@media (max-width: 620px) { .rd-semana { margin-bottom: 2.75rem; padding: 1.75rem 1.4rem; border-radius: 1.25rem; } }
