@@ -71,7 +71,7 @@ def relatos():
 def financiadas():
     """Complemento: empresas pequenas e recentes da Y Combinator (têm investimento; não mostram receitas)."""
     todas = json.loads(pedir("https://yc-oss.github.io/api/companies/all.json", espera=60, limite=40_000_000))
-    boas = [c for c in todas if c.get("website") and c.get("one_liner") and c.get("status") == "Active" and 0 < (c.get("team_size") or 0) <= 10]
+    boas = [c for c in todas if re.fullmatch(r"https://www\.ycombinator\.com/companies/[\w-]+", c.get("url") or "") and c.get("website") and c.get("one_liner") and c.get("status") == "Active" and 0 < (c.get("team_size") or 0) <= 10]
     boas.sort(key=lambda c: -(c.get("launched_at") or 0))
     return [{
         "id": f"yc{c['id']}", "tipo": "investimento", "quando": c.get("launched_at") or 0, "fonte": c["url"],
@@ -179,7 +179,7 @@ def montar(escolhas, candidatos):
         if not site or not campos["nome"] or not campos["vende"] or (c["tipo"] == "proprio" and not fatura):
             print(f"fora: {c['id']} {campos['nome']} (site={bool(site)}, faturação={bool(fatura)})", file=sys.stderr)
             continue
-        if any(SUSPEITO.search(v) for k, v in campos.items() if k != "nome"):
+        if len(campos["nome"]) > 60 or any(SUSPEITO.search(v) or re.search(r"[<>]", v) for v in campos.values()):
             continue
         if not set(numeros(campos["preco"])) <= set(numeros(c["texto"])):
             campos["preco"] = ""
