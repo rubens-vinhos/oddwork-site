@@ -55,6 +55,8 @@
     document.querySelector("[data-janela-titulo]").textContent = p.nome;
     var corpo = el("div");
     corpo.append(valor(p), el("p", "rd-janela__vende", p.vende));
+    var qj = quando(p);
+    if (qj) corpo.append(el("p", "rd-janela__quando", qj.texto + ". O valor é o que o fundador disse nessa altura."));
     var hist = el("div", "rd-historia" + (p.primeira_venda ? "" : " rd-historia--sem"));
     if (p.primeira_venda) {
       hist.append(el("h3", null, "Como fez a primeira venda"), el("p", null, p.primeira_venda));
@@ -122,6 +124,13 @@
         grupo.append(g);
       });
     });
+  }
+
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function quando(p) {
+    if (!p.quando || p.tipo !== "proprio") return null;
+    var d = new Date(p.quando * 1000), dias = (Date.now() - d) / 864e5;
+    return { recente: dias < 120, texto: dias < 45 ? "Contou este mês" : "Contou em " + MESES[d.getMonth()] + " " + d.getFullYear() };
   }
 
   // ---------- receita da primeira venda ----------
@@ -207,6 +216,8 @@
     var b = el("button", "rd-cartao");
     b.type = "button";
     var chips = el("span", "rd-chips");
+    var q = quando(p);
+    if (q) chips.append(el("span", "rd-chip" + (q.recente ? " rd-chip--novo" : ""), q.texto));
     if (p.primeira_venda) chips.append(el("span", "rd-chip rd-chip--canal", "Contou a 1.ª venda"));
     else if (p.canal) chips.append(el("span", "rd-chip rd-chip--canal", CANAL[p.canal]));
     chips.append(el("span", "rd-chip", NIVEL[p.dificuldade]));
@@ -219,6 +230,7 @@
       if (canal && p.canal !== canal) return false;
       if (filtro === "tudo") return true;
       if (filtro === "venda") return !!p.primeira_venda;
+      if (filtro === "recente") { var q = quando(p); return !!(q && q.recente); }
       return filtro === "investimento" ? p.tipo === "investimento" : p.dificuldade === filtro && p.tipo !== "investimento";
     });
     var mostrar = todos ? v : v.slice(0, 9);

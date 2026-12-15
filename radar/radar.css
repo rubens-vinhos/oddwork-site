@@ -182,3 +182,5 @@
   .rd-entrar { padding: 1.2rem; }
   .rd-entrar__campo, .rd-entrar__campo input, .rd-entrar .botao { width: 100%; }
 }
+.rd-chip--novo { background: #E3F6EA; color: #1F7A45; }
+.rd-janela__quando { margin-top: .4rem; color: var(--suave); font-size: .88rem; }
