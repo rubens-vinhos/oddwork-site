@@ -18,9 +18,9 @@ import urllib.parse
 from noticias import SUSPEITO, gemini, limpar, pedir
 
 HN = "https://hn.algolia.com/api/v1/search"
-VERSAO = 4            # subir quando as regras mudam: volta a analisar tudo
+VERSAO = 5            # subir quando as regras mudam: volta a analisar tudo
 DIAS = 550            # relatos mais antigos já dizem pouco
-POR_VOLTA = 20        # relatos novos analisados de cada vez
+POR_VOLTA = 10        # relatos novos analisados de cada vez
 MAXIMO = 80           # projetos guardados
 MINIMO_MES = 500      # abaixo disto ainda não é "dinheiro a sério"
 SEMANA = 6.5 * 86400
@@ -102,7 +102,8 @@ Escolhe só produtos de software, sites, automações, apps ou IA que uma ou dua
 Ignora: trading, apostas, cripto, conteúdo para adultos, consultoria e trabalho à hora, lojas de produtos físicos, projetos já vendidos ou
 parados, relatos sem faturação clara e relatos que não explicam o que o produto faz.
 Nos "proprio", só entram os que dizem quanto o projeto fatura com regularidade (não metas, nem um pagamento único). Dos "investimento", escolhe no máximo 3.
-Se um relato fala de vários produtos, usa só o que fatura mais.
+Se um relato fala de vários produtos, usa só o que fatura mais. Analisa todos os relatos da lista, um a um.
+"vende" tem de explicar o que o produto faz em concreto; se o texto não o permite, ignora o relato.
 
 Escreve como um amigo a explicar a outro no café: português de Portugal (nunca do Brasil), frases curtas,
 palavras simples, uma comparação do dia a dia quando ajudar, sem jargão nem inglês desnecessário. Lúdico, mas sem exagerar.
@@ -121,7 +122,9 @@ Para cada um:
 - "canal": se contou, o principal: "google" (pesquisa/SEO), "comunidades" (fóruns, Reddit, Hacker News, Product Hunt), "lojas" (App Store, loja de extensões), "redes" (redes sociais), "direto" (contacto um a um), "boca" (recomendações), "anuncios", "conteudo" (blog, vídeos, newsletter) ou "parcerias"; senão "";
 - "primeira_venda": como conseguiu a PRIMEIRA venda ou os primeiros clientes pagantes, contado como uma pequena história de 1 ou 2 frases, SÓ se o fundador o contar no texto; senão "";
 - "citacao_primeira": o excerto EXATO do texto, na língua original, que o prova (máximo 25 palavras); senão "";
-- "passos": sugestão tua: 3 passos para alguém em Portugal fazer a primeira venda num negócio destes, por ordem, cada um {{"titulo": "2 a 5 palavras", "texto": "1 ou 2 frases concretas"}}; à mão, sem mensagens em massa e sem prometer ganhos;
+- "passos": sugestão tua: 3 passos para alguém em Portugal conseguir a PRIMEIRA VENDA de um produto destes já feito
+  (encontrar quem paga, falar com essas pessoas, fechar o primeiro pagamento; nunca passos de programar), por ordem,
+  cada um {{"titulo": "2 a 5 palavras", "texto": "1 ou 2 frases concretas: onde, com quem e o que dizer"}}; à mão, sem mensagens em massa e sem prometer ganhos;
 - "primeiros": sugestão tua: como arranjar os primeiros 5 clientes em Portugal para uma ideia destas, concreta e à mão, sem mensagens em massa;
 - "dificuldade": "facil", "medio" ou "dificil" para uma pessoa com vibe coding;
 - "complica": a parte mais difícil de fazer ou de vender;
@@ -272,14 +275,19 @@ def main():
             novos = [c for c in financiadas() if c["id"] not in vistos] + novos
         except Exception as erro:
             print(f"aviso: Y Combinator falhou ({erro})", file=sys.stderr)
-    for volta in range(1 if projetos else 8):  # a primeira vez analisa mais, para a página não nascer vazia
+    for volta in range(2 if projetos else 11):  # a primeira vez analisa mais, para a página não nascer vazia
         lote = novos[volta * POR_VOLTA:(volta + 1) * POR_VOLTA]
         if not lote:
             break
         entradas = "\n".join(json.dumps({k: c[k] for k in ("id", "tipo", "texto")}, ensure_ascii=False) for c in lote)
         bons = montar(gemini(PEDIDO.format(entradas=entradas), chave), lote)
-        sites = {p["site"] for p in bons}
-        projetos = bons + [p for p in projetos if p["site"] not in sites]
+        chave_de = lambda p: re.sub(r"^(https?://)?(www\.)?", "", p["site"].lower()).split("/")[0] + p["nome"].lower()[:0]
+        unicos = {}
+        for p in bons + projetos:  # o mesmo produto em dois relatos: fica o mais recente
+            k = chave_de(p)
+            if k not in unicos or p["quando"] > unicos[k]["quando"]:
+                unicos[k] = p
+        projetos = list(unicos.values())
         vistos += [c["id"] for c in lote]
         print(f"volta {volta + 1}: {len(lote)} relatos, {len(bons)} aceites")
     if len(projetos) < 5:
