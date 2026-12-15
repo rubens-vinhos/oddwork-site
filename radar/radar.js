@@ -91,7 +91,7 @@
     }
     var pe = el("div", "rd-janela__pe");
     pe.append(ligacao(p.site, "Abrir o site", "botao botao--peq"), ligacao(p.fonte, p.tipo === "investimento" ? "Ver na Y Combinator" : "Ler o relato original", "nt-fonte"));
-    corpo.append(dl, pe);
+    corpo.append(caixaPergunta(p), dl, pe);
     document.querySelector("[data-janela-corpo]").replaceChildren(corpo);
     janela.showModal();
     janela.scrollTop = 0;
@@ -165,6 +165,49 @@
       });
     });
   }
+  async function pedirIA(q, hist, projeto) {
+    try {
+      var r = await fetch(IA, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pergunta: q, conversa: hist.slice(-8), projeto: projeto }) });
+      return await r.json();
+    } catch (e) { return null; }
+  }
+
+  // Caixa "Pergunta sobre este negócio", dentro da janela de cada projeto (como o CTO nas notícias).
+  function caixaPergunta(p) {
+    var hist = [], box = el("section", "rd-perg"), fala = el("div", "rd-perg__fala"), sug = el("div", "rd-perg__sug");
+    var f = el("form", "rd-perg__form"), campo = el("input"), b = el("button", "botao botao--peq", "Perguntar");
+    box.append(el("h3", null, "Pergunta sobre este negócio"));
+    ["Como fazia isto em Portugal?", "Como arranjo os primeiros clientes?", "Quanto devia cobrar?"].forEach(function (q) {
+      var s = el("button", null, q);
+      s.type = "button";
+      s.addEventListener("click", function () { enviar(q); });
+      sug.append(s);
+    });
+    campo.type = "text"; campo.maxLength = 500; campo.placeholder = "Ou escreve a tua pergunta…"; campo.setAttribute("aria-label", "Pergunta sobre " + p.nome);
+    b.type = "submit";
+    f.append(campo, b);
+    box.append(sug, fala, f);
+    async function enviar(q) {
+      q = q.trim();
+      if (!q || b.disabled) return;
+      b.disabled = true;
+      var eu = el("div", "rd-ia__msg rd-ia__msg--eu"); eu.append(el("p", null, q)); fala.append(eu);
+      var espera = el("div", "rd-ia__msg rd-ia__msg--ia rd-ia__msg--espera"); espera.append(el("p", null, "A pensar neste negócio…")); fala.append(espera);
+      espera.scrollIntoView({ block: "nearest" });
+      var d = await pedirIA(q, hist, p.id);
+      espera.remove();
+      var res = el("div", "rd-ia__msg rd-ia__msg--ia");
+      if (d && d.texto) { textoIA(res, d.texto); hist.push({ eu: true, texto: q }, { eu: false, texto: d.texto }); }
+      else res.append(el("p", null, (d && d.erro) || "Não consegui responder agora. Tenta daqui a um bocado."));
+      fala.append(res);
+      res.scrollIntoView({ block: "nearest" });
+      b.disabled = false;
+    }
+    f.addEventListener("submit", function (e) { e.preventDefault(); var q = campo.value; campo.value = ""; enviar(q); });
+    return box;
+  }
+
   function mensagem(eu, texto) {
     var d = el("div", "rd-ia__msg " + (eu ? "rd-ia__msg--eu" : "rd-ia__msg--ia"));
     if (eu) d.append(el("p", null, texto)); else textoIA(d, texto);
@@ -181,11 +224,7 @@
     var espera = el("div", "rd-ia__msg rd-ia__msg--ia rd-ia__msg--espera");
     espera.append(el("p", null, "A ler os projetos…"));
     conversaEl.append(espera); conversaEl.scrollTop = conversaEl.scrollHeight;
-    var d = null;
-    try {
-      var r = await fetch(IA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pergunta: q, conversa: historico.slice(-8) }) });
-      d = await r.json();
-    } catch (e) { d = null; }
+    var d = await pedirIA(q, historico, null);
     espera.remove();
     if (d && d.texto) {
       mensagem(false, d.texto);

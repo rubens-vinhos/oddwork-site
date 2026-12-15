@@ -228,3 +228,17 @@
 @media (max-width: 960px) { .rd-topo__grelha { padding-bottom: 5.5rem; } }
 @media (max-width: 620px) { .rd-topo__grelha { padding-bottom: 4.5rem; } }
 .rd-ia__lado, .rd-ia__sugestoes { min-width: 0; }
+
+/* Pergunta sobre um negócio (janela do projeto) */
+.rd-perg { margin-top: 1.6rem; padding: 1.2rem; border-radius: 1.2rem; background: var(--papel); }
+.rd-perg h3 { margin: 0; font: 700 1.05rem var(--titulos); }
+.rd-perg h3::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .5rem; border-radius: 50%; background: var(--laranja); }
+.rd-perg__sug { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.rd-perg__sug button { padding: .45rem .8rem; border: 0; border-radius: 999px; background: #fff; color: var(--tinta); font: 500 .88rem var(--titulos); cursor: pointer; }
+.rd-perg__sug button:hover { background: var(--laranja-claro); color: #B8460A; }
+.rd-perg__fala { display: flex; flex-direction: column; gap: .6rem; }
+.rd-perg__fala:not(:empty) { margin-top: .9rem; }
+.rd-perg__form { display: flex; gap: .5rem; margin-top: .8rem; }
+.rd-perg__form input { flex: 1; min-width: 0; padding: .7rem .9rem; border: 2px solid var(--linha); border-radius: .9rem; background: #fff; font: inherit; }
+.rd-perg__form input:focus { outline: none; border-color: var(--laranja); }
+.rd-perg .rd-ia__msg { max-width: 100%; }

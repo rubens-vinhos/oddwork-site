@@ -22,12 +22,12 @@ function demais(ip: string) {
 }
 
 // Guarda a lista em memória uns minutos para não a ir buscar a cada pergunta.
-let cache: { em: number; texto: string } | null = null;
+let cache: { em: number; texto: string; nomes: Record<string, string> } | null = null;
 type Projeto = Record<string, unknown> & { fatura?: { valor?: number; moeda?: string; periodo?: string } };
 async function projetos() {
-  if (cache && Date.now() - cache.em < 600_000) return cache.texto;
+  if (cache && Date.now() - cache.em < 600_000) return cache;
   const d = await fetch(DADOS).then((r) => r.json()).catch(() => null);
-  if (!d?.projetos?.length) return cache?.texto ?? "";
+  if (!d?.projetos?.length) return cache;
   const linha = (p: Projeto) => {
     const f = p.fatura?.valor ? `${p.fatura.valor} ${p.fatura.moeda ?? ""} por ${p.fatura.periodo === "total" ? "total" : p.fatura.periodo === "ano" ? "ano" : "mês"}` : "não disse";
     const quando = typeof p.quando === "number" && p.quando > 0 ? new Date(p.quando * 1000).toISOString().slice(0, 7) : "?";
@@ -43,8 +43,10 @@ async function projetos() {
   const ideias = (d.ideias ?? []).map((i: Record<string, string>) => `- ${i.titulo}: ${i.ideia} Quem paga: ${i.paga}`).join("\n");
   const receita = (d.receita ?? []).map((r: Record<string, string>, n: number) => `${n + 1}. ${r.titulo}: ${r.texto}`).join("\n");
   const texto = `PROJETOS (${d.projetos.length}):\n${d.projetos.map(linha).join("\n\n")}\n\nIDEIAS DA SEMANA:\n${ideias}\n\nCAMINHO MAIS COMUM ATÉ À PRIMEIRA VENDA:\n${receita}`;
-  cache = { em: Date.now(), texto: texto.slice(0, 60_000) };
-  return cache.texto;
+  const nomes: Record<string, string> = {};
+  for (const p of d.projetos) if (typeof p.id === "string") nomes[p.id] = String(p.nome);
+  cache = { em: Date.now(), texto: texto.slice(0, 60_000), nomes };
+  return cache;
 }
 
 const REGRAS = `És o assistente do theodd radar: um amigo que percebe de pequenos negócios digitais e conversa à mesa do café.
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() ?? "?";
   if (demais(ip)) return resposta({ erro: "Muitas perguntas seguidas. Tenta daqui a uns minutos." }, 429);
 
-  let corpo: { pergunta?: unknown; conversa?: unknown };
+  let corpo: { pergunta?: unknown; conversa?: unknown; projeto?: unknown };
   try { corpo = await req.json(); } catch { return resposta({ erro: "Pedido inválido." }, 400); }
   const pergunta = typeof corpo?.pergunta === "string" ? corpo.pergunta.trim().slice(0, 500) : "";
   if (!pergunta) return resposta({ erro: "Escreve uma pergunta." }, 400);
@@ -90,7 +92,11 @@ Deno.serve(async (req) => {
     .filter((m: { eu?: unknown; texto?: unknown }) => typeof m?.texto === "string")
     .map((m: { eu?: unknown; texto: string }) => ({ role: m.eu ? "user" : "model", parts: [{ text: m.texto.slice(0, 1500) }] }));
 
-  const lista = await projetos();
+  const dados = await projetos();
+  const lista = dados?.texto;
+  // Pergunta feita na janela de um projeto: a IA foca-se nele (o id tem de existir na lista).
+  const foco = typeof corpo.projeto === "string" && /^[a-z0-9]{1,40}$/.test(corpo.projeto) ? dados?.nomes[corpo.projeto] : undefined;
+  const texto = foco ? `SOBRE O PROJETO [[${foco}]]: responde sobre este negócio em concreto (como o fazer em Portugal, quem paga, como chegar aos clientes), usando o que a lista diz dele; compara com outros só se ajudar.\nPERGUNTA: ${pergunta}` : pergunta;
   if (!lista) return resposta({ erro: "O radar ainda não tem projetos. Tenta mais tarde." }, 503);
 
   for (const modelo of MODELOS) {
@@ -99,13 +105,13 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: `${REGRAS}\n\n${lista}` }] },
-        contents: [...antes, { role: "user", parts: [{ text: pergunta }] }],
+        contents: [...antes, { role: "user", parts: [{ text: texto }] }],
         generationConfig: { temperature: 0.6, maxOutputTokens: 6000 },
       }),
       signal: AbortSignal.timeout(40_000),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const texto = r?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
-    if (texto) return resposta({ texto: texto.slice(0, 4000) });
+    const saida = r?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
+    if (saida) return resposta({ texto: saida.slice(0, 4000) });
   }
   return resposta({ erro: "A IA não está disponível neste momento. Tenta daqui a uns minutos." }, 503);
 });
