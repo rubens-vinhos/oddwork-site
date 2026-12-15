@@ -155,3 +155,30 @@
   .rd-janela { width: 100vw; max-width: none; max-height: 88vh; margin: auto 0 0; border-radius: 1.25rem 1.25rem 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { .rd-varrimento { animation: none; } .rd-cartao { transition: none; } }
+
+/* ---------- TrustMRR (só equipa) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rd-entrar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 2rem; padding: 1.4rem 1.6rem; border-radius: 1.5rem; background: var(--noite); color: #fff; }
+.rd-entrar__cadeado { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: rgba(242,106,33,.18); color: var(--laranja); }
+.rd-entrar__cadeado svg { width: 1.3rem; height: 1.3rem; }
+.rd-entrar__texto { flex: 1 1 12rem; }
+.rd-entrar__texto b { display: block; font: 700 1.1rem var(--titulos); }
+.rd-entrar__texto span { color: #B4BCD0; font-size: .92rem; }
+.rd-entrar__campo input { width: 15rem; max-width: 100%; padding: .8rem 1rem; border: 0; border-radius: .8rem; font: inherit; }
+.rd-entrar__aviso { flex-basis: 100%; margin: 0; color: #FFB28A; font-size: .9rem; }
+.rd-trust-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; color: var(--suave); font-size: .92rem; }
+.rd-trust-sair { border: 0; background: none; color: var(--suave); font: 600 .9rem var(--titulos); text-decoration: underline; cursor: pointer; }
+.rd-trust-canais { margin-bottom: 1.5rem; padding: 1.4rem 1.6rem; border-radius: 1.5rem; background: var(--papel); }
+.rd-trust-canais h3 { margin: 0 0 .8rem; font: 700 1.1rem var(--titulos); }
+.rd-trust-canais ul { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.rd-trust-canais li { padding: .4rem .8rem; border-radius: 999px; background: #fff; font: 600 .88rem var(--titulos); }
+.rd-trust-canais li span { color: var(--laranja); margin-left: .3rem; }
+.rd-cartao--trust { cursor: default; }
+.rd-cartao--trust .rd-mini { margin-top: .6rem; color: var(--suave); font-size: .88rem; }
+.rd-cartao--trust .rd-mini b { color: var(--tinta); font-weight: 600; }
+.rd-cartao--trust a { display: inline-block; margin-top: .8rem; color: #B8460A; font: 600 .88rem var(--titulos); }
+.rd-trust-sub { margin: 2.5rem 0 1rem; font: 700 1.1rem var(--titulos); }
+@media (max-width: 620px) {
+  .rd-entrar { padding: 1.2rem; }
+  .rd-entrar__campo, .rd-entrar__campo input, .rd-entrar .botao { width: 100%; }
+}
