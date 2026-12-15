@@ -279,7 +279,8 @@ def main():
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump({"versao": VERSAO, "atualizado": agora, "semana_em": semana_em, "ideias": ideias, "tendencias": [],
                    "projetos": projetos, "vistos": vistos[-2000:]}, f, ensure_ascii=False)
-    print(f"{len(projetos)} projetos, {len(ideias)} ideias, {sum(bool(p["canal"]) for p in projetos)} contam como chegaram aos clientes.")
+    contam = sum(bool(p["canal"]) for p in projetos)
+    print(f"{len(projetos)} projetos, {len(ideias)} ideias, {contam} contam como chegaram aos clientes.")
 
 
 if __name__ == "__main__":
