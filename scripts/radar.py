@@ -218,7 +218,8 @@ def montar(escolhas, candidatos):
         if not contou:
             campos["clientes"] = ""
         prova1 = limpar(e.get("citacao_primeira"), 260)
-        if not (campos["primeira_venda"] and len(prova1) > 12 and juntar(prova1) in juntar(c["texto"])):
+        copiada = juntar(campos["primeira_venda"])[:40] in juntar(c["texto"])  # tem de ser contada em português, não copiada
+        if copiada or not (campos["primeira_venda"] and len(prova1) > 12 and juntar(prova1) in juntar(c["texto"])):
             campos["primeira_venda"], prova1 = "", ""
         passos = []
         for x in e.get("passos") if isinstance(e.get("passos"), list) else []:

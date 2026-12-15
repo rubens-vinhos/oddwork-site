@@ -38,6 +38,17 @@
 .rd-cabeca h2 { font: 700 clamp(1.6rem, 3vw, 2.1rem)/1.15 var(--titulos); letter-spacing: -.03em; }
 .rd-cabeca p { max-width: 40rem; margin-top: .5rem; color: var(--suave); font-size: 1.05rem; }
 
+/* Receita da primeira venda */
+.rd-receita { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; margin: 0; padding: 0; list-style: none; counter-reset: passo; }
+.rd-receita > li { position: relative; padding: 4.2rem 1.6rem 1.6rem; border-radius: 1.5rem; background: var(--papel); counter-increment: passo; }
+.rd-receita > li::before { content: counter(passo); position: absolute; top: 1.4rem; left: 1.6rem; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--laranja); color: #fff; font: 700 1rem var(--titulos); }
+.rd-receita > li:not(:last-child)::after { content: ""; position: absolute; top: 2.5rem; left: 4.4rem; right: -1.25rem; height: 2px; background: repeating-linear-gradient(90deg, var(--laranja) 0 6px, transparent 6px 12px); opacity: .5; }
+.rd-receita h3 { font: 700 1.2rem/1.25 var(--titulos); letter-spacing: -.02em; }
+.rd-receita p { margin-top: .5rem; color: #454C61; }
+.rd-quem { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: 1rem; }
+.rd-quem button { padding: .3rem .7rem; border: 0; border-radius: 999px; background: #fff; color: var(--tinta); font: 600 .8rem var(--titulos); cursor: pointer; }
+.rd-quem button:hover { background: var(--laranja-claro); color: #B8460A; }
+
 /* Ideias */
 .rd-ideias { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
 .rd-ideia { display: flex; flex-direction: column; padding: 2rem; border-radius: 1.5rem; background: var(--papel); }
@@ -92,6 +103,19 @@
 .rd-larg > .nt-nota { margin: 3.5rem 0 5rem; }
 
 /* ---------- Janela do projeto ---------- */
+.rd-historia { margin-top: 1.4rem; padding: 1.3rem; border-radius: 1rem; background: var(--noite); color: #fff; }
+.rd-historia h3 { margin: 0; color: #FF9A5F; font: 600 .95rem var(--titulos); }
+.rd-historia p { margin-top: .5rem; font-size: 1.05rem; }
+.rd-historia blockquote { margin: .7rem 0 0; color: #B4BCD0; font-size: .92rem; font-style: italic; overflow-wrap: anywhere; }
+.rd-historia--sem { background: var(--papel); color: var(--suave); }
+.rd-historia--sem h3 { color: var(--tinta); }
+.rd-meus { margin-top: 1.6rem; }
+.rd-meus h3 { margin: 0; font: 700 1.1rem var(--titulos); }
+.rd-meus ol { display: grid; gap: .9rem; margin: .9rem 0 0; padding: 0; list-style: none; counter-reset: meu; }
+.rd-meus li { display: grid; grid-template-columns: 1.9rem 1fr; gap: .1rem .8rem; counter-increment: meu; }
+.rd-meus li::before { content: counter(meu); grid-row: span 2; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--laranja-claro); color: #B8460A; font: 700 .9rem var(--titulos); }
+.rd-meus b { font: 600 .95rem var(--titulos); }
+.rd-meus span { color: #454C61; }
 .rd-janela { width: min(40rem, calc(100vw - 2rem)); }
 .rd-janela .rd-valor { margin-bottom: .2rem; }
 .rd-janela__vende { color: #454C61; font-size: 1.05rem; }
@@ -111,6 +135,8 @@
   .rd-topo__grelha { grid-template-columns: 1fr; gap: 2rem; padding-bottom: 3rem; }
   .rd-mira { max-width: 28rem; width: 100%; justify-self: center; }
   .rd-ideias { grid-template-columns: 1fr; }
+  .rd-receita { grid-template-columns: 1fr 1fr; }
+  .rd-receita > li::after { display: none; }
   .rd-lista, .rd-atalhos { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 620px) {
@@ -119,6 +145,9 @@
   .rd-legenda { margin-top: 1.4rem; }
   .rd-bloco { padding-top: 3.25rem; }
   .rd-ideia { padding: 1.5rem; }
+  .rd-receita { grid-template-columns: 1fr; gap: .8rem; }
+  .rd-receita > li { padding: 1.3rem 1.3rem 1.3rem 4.4rem; }
+  .rd-receita > li::before { top: 1.25rem; left: 1.25rem; }
   .rd-canais button { grid-template-columns: 1fr; padding: .9rem .8rem; }
   .rd-filtros { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
   .rd-lista, .rd-atalhos { grid-template-columns: 1fr; gap: .8rem; }

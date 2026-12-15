@@ -55,16 +55,32 @@
     document.querySelector("[data-janela-titulo]").textContent = p.nome;
     var corpo = el("div");
     corpo.append(valor(p), el("p", "rd-janela__vende", p.vende));
+    var hist = el("div", "rd-historia" + (p.primeira_venda ? "" : " rd-historia--sem"));
+    if (p.primeira_venda) {
+      hist.append(el("h3", null, "Como fez a primeira venda"), el("p", null, p.primeira_venda));
+      if (p.prova_primeira) hist.append(el("blockquote", null, "“" + p.prova_primeira + "”"));
+    } else {
+      hist.append(el("h3", null, "Não contou como fez a primeira venda"));
+    }
+    corpo.append(hist);
     var caixa = el("div", "rd-destaque");
     if (p.clientes) {
       caixa.append(el("h3", null, "Como chegou aos clientes"), el("span", "rd-chip rd-chip--canal", CANAL[p.canal]), el("p", null, p.clientes));
       if (p.prova) caixa.append(el("blockquote", null, "“" + p.prova + "”"));
-    } else {
-      caixa.append(el("h3", null, "Não contou como chegou aos clientes"));
     }
-    corpo.append(caixa);
+    if (p.clientes) corpo.append(caixa);
+    if (p.passos && p.passos.length) {
+      var meus = el("div", "rd-meus"), ol = el("ol");
+      p.passos.forEach(function (x) {
+        var li = el("li");
+        li.append(el("b", null, x.titulo), el("span", null, x.texto));
+        ol.append(li);
+      });
+      meus.append(el("h3", null, "A tua primeira venda num negócio destes"), ol);
+      corpo.append(meus);
+    }
     var dl = el("dl");
-    [["Primeiros clientes em Portugal", p.primeiros], ["Quem paga", p.publico], ["Preço", p.preco], ["Porque resulta", p.resulta], ["O mais difícil", p.complica], ["Ideia para Portugal", p.portugal]]
+    [["Quem paga", p.publico], ["Preço", p.preco], ["Porque resulta", p.resulta], ["O mais difícil", p.complica], ["Ideia para Portugal", p.portugal]]
       .forEach(function (x) { if (x[1]) dl.append(el("dt", null, x[0]), el("dd", null, x[1])); });
     if (p.fatura) {
       var dd = el("dd");
@@ -106,6 +122,29 @@
         grupo.append(g);
       });
     });
+  }
+
+  // ---------- receita da primeira venda ----------
+  function receita(d) {
+    if (!d.receita || !d.receita.length) return;
+    var porId = {};
+    projetos.forEach(function (p) { porId[p.id] = p; });
+    var ol = document.querySelector("[data-receita]");
+    d.receita.forEach(function (r) {
+      var li = el("li"), quem = el("div", "rd-quem");
+      r.ids.forEach(function (k) {
+        var p = porId[k];
+        if (!p) return;
+        var b = el("button", null, p.nome);
+        b.type = "button";
+        b.addEventListener("click", function () { abrir(p); });
+        quem.append(b);
+      });
+      li.append(el("h3", null, r.titulo), el("p", null, r.texto));
+      if (quem.childNodes.length) li.append(quem);
+      ol.append(li);
+    });
+    document.querySelector("[data-receita-bloco]").hidden = false;
   }
 
   // ---------- ideias ----------
@@ -168,7 +207,8 @@
     var b = el("button", "rd-cartao");
     b.type = "button";
     var chips = el("span", "rd-chips");
-    if (p.canal) chips.append(el("span", "rd-chip rd-chip--canal", CANAL[p.canal]));
+    if (p.primeira_venda) chips.append(el("span", "rd-chip rd-chip--canal", "Contou a 1.ª venda"));
+    else if (p.canal) chips.append(el("span", "rd-chip rd-chip--canal", CANAL[p.canal]));
     chips.append(el("span", "rd-chip", NIVEL[p.dificuldade]));
     b.append(valor(p), el("h3", null, p.nome), el("p", null, p.vende), chips);
     b.addEventListener("click", function () { abrir(p); });
@@ -178,6 +218,7 @@
     var v = projetos.filter(function (p) {
       if (canal && p.canal !== canal) return false;
       if (filtro === "tudo") return true;
+      if (filtro === "venda") return !!p.primeira_venda;
       return filtro === "investimento" ? p.tipo === "investimento" : p.dificuldade === filtro && p.tipo !== "investimento";
     });
     var mostrar = todos ? v : v.slice(0, 9);
@@ -198,6 +239,7 @@
     projetos = d.projetos.slice().sort(function (a, b) { return porMes(b) - porMes(a); });
     if (projetos.some(function (p) { return p.tipo === "investimento"; })) document.querySelector('[data-filtro="investimento"]').hidden = false;
     mira();
+    receita(d);
     ideias(d);
     canais();
     desenhar();

@@ -21,7 +21,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/noticias/noticias.css?v=7">
-  <link rel="stylesheet" href="/radar/radar.css?v=3">
+  <link rel="stylesheet" href="/radar/radar.css?v=4">
 </head>
 <body class="noticias">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -90,6 +90,14 @@
     </section>
 
     <div class="rd-larg">
+      <section class="rd-bloco" data-receita-bloco hidden aria-labelledby="rd-receita-t">
+        <div class="rd-cabeca">
+          <h2 id="rd-receita-t">Da ideia à primeira venda</h2>
+          <p>O caminho que mais se repete nos projetos abaixo. Toque num nome para ver como essa pessoa fez.</p>
+        </div>
+        <ol class="rd-receita" data-receita></ol>
+      </section>
+
       <section class="rd-bloco" data-semana hidden aria-labelledby="rd-ideias-t">
         <div class="rd-cabeca">
           <h2 id="rd-ideias-t">Ideias para esta semana</h2>
@@ -113,6 +121,7 @@
         </div>
         <div class="nt-temas rd-filtros" role="group" aria-label="Mostrar" data-filtros>
           <button type="button" data-filtro="tudo" aria-pressed="true">Tudo</button>
+          <button type="button" data-filtro="venda" aria-pressed="false">Contaram a 1.ª venda</button>
           <button type="button" data-filtro="facil" aria-pressed="false">Fácil de fazer</button>
           <button type="button" data-filtro="medio" aria-pressed="false">Médio</button>
           <button type="button" data-filtro="dificil" aria-pressed="false">Difícil</button>
@@ -162,6 +171,6 @@
     <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
   </footer>
 
-  <script src="/radar/radar.js?v=2"></script>
+  <script src="/radar/radar.js?v=3"></script>
 </body>
 </html>
