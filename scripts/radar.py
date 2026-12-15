@@ -20,7 +20,7 @@ from noticias import SUSPEITO, gemini, limpar, pedir
 HN = "https://hn.algolia.com/api/v1/search"
 VERSAO = 5            # subir quando as regras mudam: volta a analisar tudo
 DIAS = 380            # relatos mais antigos já dizem pouco
-POR_VOLTA = 10        # relatos novos analisados de cada vez
+POR_VOLTA = 12        # relatos novos analisados de cada vez
 MAXIMO = 80           # projetos guardados
 MINIMO_MES = 500      # abaixo disto ainda não é "dinheiro a sério"
 SEMANA = 6.5 * 86400
@@ -41,8 +41,7 @@ def texto_hn(t, limite=1800):
     return limpar(t, limite)
 
 
-RECENTES = ("MRR", "per month revenue", "paying customers", "my side project makes", "bootstrapped revenue", "profitable side project")
-EU = re.compile(r"\b(I|I'm|I've|my|we|our)\b", re.I)
+MENSAL = re.compile(r"ask hn: what (are you working on|non.?ai products are you working on)", re.I)  # tópicos mensais, enormes
 
 
 def procurar(**p):
@@ -67,6 +66,11 @@ def relatos():
         for h in procurar(query=q, tags="story", hitsPerPage=30, numericFilters=f"created_at_i>{desde}"):
             if TOPICO.search(h["title"]) and (h.get("num_comments") or 0) >= 3:
                 topicos[h["objectID"]] = h["title"]
+    # Os "What are you working on?" dos últimos 4 meses: é aí que está quem fatura hoje.
+    for h in procurar(query="What are you working on", tags="ask_hn", hitsPerPage=20,
+                      numericFilters=f"created_at_i>{int(time.time() - 125 * 86400)},num_comments>50"):
+        if MENSAL.search(h["title"]):
+            topicos[h["objectID"]] = h["title"]
     saida = []
     for sid, titulo in topicos.items():
         try:
@@ -84,25 +88,6 @@ def relatos():
                     "id": "hn" + c["objectID"], "tipo": "proprio", "texto": conversa(c, filhos), "quando": c["created_at_i"],
                     "fonte": f"https://news.ycombinator.com/item?id={c['objectID']}", "topico": titulo,
                 })
-    # Também comentários recentes em qualquer conversa: quem conta hoje quanto fatura.
-    vistos = {r["id"] for r in saida}
-    recente = int(time.time() - 120 * 86400)
-    for q in RECENTES:
-        try:
-            hits = json.loads(pedir(HN.replace("/search", "/search_by_date") + "?" + urllib.parse.urlencode(
-                {"query": q, "tags": "comment", "hitsPerPage": 100, "numericFilters": f"created_at_i>{recente}"})))["hits"]
-        except Exception as erro:
-            print(f"aviso: pesquisa recente '{q}' falhou ({erro})", file=sys.stderr)
-            continue
-        for c in hits:
-            t = texto_hn(c.get("comment_text"))
-            if "hn" + c["objectID"] in vistos or not (DINHEIRO.search(t) and ENDERECO.search(t) and EU.search(t)):
-                continue
-            vistos.add("hn" + c["objectID"])
-            saida.append({
-                "id": "hn" + c["objectID"], "tipo": "proprio", "texto": limpar(t, 4200), "quando": c["created_at_i"],
-                "fonte": f"https://news.ycombinator.com/item?id={c['objectID']}", "topico": c.get("story_title") or "",
-            })
     return sorted(saida, key=lambda r: -r["quando"])
 
 
