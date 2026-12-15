@@ -54,7 +54,7 @@
   function abrir(p) {
     document.querySelector("[data-janela-titulo]").textContent = p.nome;
     var corpo = el("div");
-    corpo.append(valor(p), el("p", "rd-janela__vende", p.vende));
+    corpo.append(valor(p), el("p", "rd-janela__rotulo", "O que faz"), el("p", "rd-janela__vende", p.vende));
     var qj = quando(p);
     if (qj) corpo.append(el("p", "rd-janela__quando", qj.texto + ". O valor é o que o fundador disse nessa altura."));
     var hist = el("div", "rd-historia" + (p.primeira_venda ? "" : " rd-historia--sem"));

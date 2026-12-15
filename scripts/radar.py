@@ -18,7 +18,7 @@ import urllib.parse
 from noticias import SUSPEITO, gemini, limpar, pedir
 
 HN = "https://hn.algolia.com/api/v1/search"
-VERSAO = 5            # subir quando as regras mudam: volta a analisar tudo
+VERSAO = 6            # subir quando as regras mudam: volta a analisar tudo
 DIAS = 380            # relatos mais antigos já dizem pouco
 POR_VOLTA = 12        # relatos novos analisados de cada vez
 MAXIMO = 80           # projetos guardados
@@ -119,7 +119,9 @@ Para cada um:
 - "id": o id do relato;
 - "nome": nome do produto;
 - "site": o endereço do produto, copiado do texto;
-- "vende": o que vende, numa frase;
+- "vende": o que o produto FAZ na prática, em 1 ou 2 frases: como funciona para quem o usa, para quem é e que problema resolve
+  (ex.: "Cria automaticamente frases de exemplo, áudio e imagens para cartões do Anki, para quem estuda línguas não perder horas a fazê-los à mão.").
+  Nunca genérico como "uma aplicação móvel", "um software como serviço" ou "um serviço web"; se o texto não explica o que faz, ignora o relato;
 - "publico": quem paga;
 - "preco": o preço, só se estiver escrito no texto; senão "";
 - "citacao": o excerto EXATO do texto, na língua original, com o valor faturado (máximo 15 palavras); nos "investimento", "";
@@ -204,6 +206,15 @@ def faturacao(e, texto):
     return {"valor": round(valor), "moeda": e["moeda"], "periodo": e["periodo"], "citacao": citacao}
 
 
+VAGO = re.compile(r"^(um|uma|o|a)?\s*(pequen[oa]\s+)?(aplica[çc][ãa]o|app|software|ferramenta|site|servi[çc]o|plataforma|produto|extens[ãa]o)"
+                  r"(\s+(m[óo]vel|web|online|digital))?(\s+(para|pro|de)\s+(ios|android|web|telem[óo]vel|computador))?(\s+como\s+servi[çc]o)?\s*\.?$", re.I)
+
+
+def vago(texto):
+    """Uma descrição que não diz o que o produto faz ("Uma aplicação móvel para iOS.") não serve."""
+    return len(texto) < 45 or bool(VAGO.match(texto.strip()))
+
+
 def montar(escolhas, candidatos):
     por_id = {c["id"]: c for c in candidatos}
     saida = []
@@ -214,7 +225,7 @@ def montar(escolhas, candidatos):
         campos = {k: limpar(str(e.get(k) or ""), 320) for k in ("nome", "vende", "publico", "preco", "resulta", "complica", "portugal", "clientes", "primeiros", "primeira_venda")}
         site = endereco(e.get("site"), c["texto"])
         fatura = faturacao(e, c["texto"]) if c["tipo"] == "proprio" else None
-        if not site or not campos["nome"] or not campos["vende"] or (c["tipo"] == "proprio" and not fatura):
+        if not site or not campos["nome"] or vago(campos["vende"]) or (c["tipo"] == "proprio" and not fatura):
             print(f"fora: {c['id']} {campos['nome']} (site={bool(site)}, faturação={bool(fatura)})", file=sys.stderr)
             continue
         if len(campos["nome"]) > 60 or any(SUSPEITO.search(v) or re.search(r"[<>]", v) for v in campos.values()):
