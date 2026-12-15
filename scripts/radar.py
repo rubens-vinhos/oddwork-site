@@ -257,6 +257,26 @@ def semana(projetos, chave):
     return list(tratar(r.get("ideias"), ("titulo", "ideia", "paga", "clientes", "passo"), 1))[:3], list(tratar(r.get("receita"), ("titulo", "texto"), 1))[:5]
 
 
+def traduzir(projetos, chave):
+    """Traduz para português as frases dos fundadores (a prova), para a página não ter nada em inglês."""
+    falta = []
+    for p in projetos:
+        for campo, origem in (("prova_pt", p.get("prova")), ("prova_primeira_pt", p.get("prova_primeira")),
+                              ("citacao_pt", (p.get("fatura") or {}).get("citacao"))):
+            if origem and not p.get(campo):
+                falta.append((p, campo, origem))
+    for i in range(0, len(falta), 40):
+        lote = falta[i:i + 40]
+        pedido = ("Traduz cada frase para português de Portugal (nunca do Brasil), fiel ao original, sem acrescentar nada; "
+                  "mantém números, moedas e nomes de produtos. Responde só com JSON: {\"t\": {\"0\": \"...\", ...}}\n\n"
+                  + "\n".join(f"{n}: {json.dumps(o, ensure_ascii=False)}" for n, (_, _, o) in enumerate(lote)))
+        r = gemini(pedido, chave) or {}
+        for n, (p, campo, origem) in enumerate(lote):
+            v = limpar(str((r.get("t") or {}).get(str(n)) or ""), 400)
+            if v and not SUSPEITO.search(v) and not re.search(r"[<>]", v):
+                p[campo] = v
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -310,6 +330,7 @@ def main():
         novas, rec = semana(projetos, chave)
         if novas:
             ideias, receita, semana_em = novas, rec, agora
+    traduzir(projetos, chave)
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         json.dump({"versao": VERSAO, "atualizado": agora, "semana_em": semana_em, "ideias": ideias, "receita": receita, "tendencias": [],
                    "projetos": projetos, "vistos": vistos[-2000:]}, f, ensure_ascii=False)

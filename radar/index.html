@@ -21,7 +21,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/noticias/noticias.css?v=7">
-  <link rel="stylesheet" href="/radar/radar.css?v=6">
+  <link rel="stylesheet" href="/radar/radar.css?v=7">
 </head>
 <body class="noticias">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -71,6 +71,7 @@
             <li><i class="rd-ponto"></i>Não contou</li>
             <li>Mais perto do centro, mais fácil de fazer. Maior, fatura mais.</li>
           </ul>
+          <a class="botao rd-topo__ia" href="#ia">Pergunta ao radar</a>
         </div>
         <figure class="rd-mira">
           <svg viewBox="-210 -210 420 420" data-mira role="group" aria-label="Radar dos projetos: toque num ponto para ver o projeto">
@@ -90,6 +91,31 @@
     </section>
 
     <div class="rd-larg">
+      <section class="rd-ia" id="ia" aria-labelledby="rd-ia-t">
+        <div class="rd-ia__lado">
+          <span class="rd-ia__selo" aria-hidden="true"><svg viewBox="-420 -420 840 840" fill="currentColor"><use href="#simbolo"/></svg></span>
+          <h2 id="rd-ia-t">Pergunta ao radar</h2>
+          <p>Uma IA que leu todos os projetos que já faturam: o que vendem, como arranjaram clientes e como fizeram a primeira venda. Pergunta que negócio fazer, ou como chegar aos clientes.</p>
+          <div class="rd-ia__sugestoes" data-ia-sugestoes>
+            <button type="button">Tenho pouco tempo. Que negócio daqui me aconselhas?</button>
+            <button type="button">Como é que estes projetos arranjaram os primeiros clientes?</button>
+            <button type="button">Dá-me 3 ideias para Portugal com base no que já resulta.</button>
+            <button type="button">Qual é o mais fácil de fazer para uma escola ou pequena loja?</button>
+          </div>
+        </div>
+        <div class="rd-ia__janela">
+          <div class="rd-ia__conversa" data-ia-conversa aria-live="polite">
+            <div class="rd-ia__msg rd-ia__msg--ia"><p>Olá! Diz-me o que sabes fazer, quanto tempo tens e que tipo de clientes conheces. Eu procuro nos projetos que já faturam o que pode resultar contigo.</p></div>
+          </div>
+          <form class="rd-ia__form" data-ia-form>
+            <label class="sr-only" for="rd-ia-campo">A tua pergunta</label>
+            <textarea id="rd-ia-campo" name="pergunta" rows="2" maxlength="500" placeholder="Escreve a tua pergunta…" required></textarea>
+            <button class="botao" type="submit">Perguntar</button>
+          </form>
+          <p class="rd-ia__nota">É uma inteligência artificial e pode enganar-se. Toca nos nomes a laranja para ver o projeto.</p>
+        </div>
+      </section>
+
       <section class="rd-bloco" data-receita-bloco hidden aria-labelledby="rd-receita-t">
         <div class="rd-cabeca">
           <h2 id="rd-receita-t">Da ideia à primeira venda</h2>
@@ -187,9 +213,9 @@
     <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
   </footer>
 
-  <script src="/radar/radar.js?v=4"></script>
+  <script src="/radar/radar.js?v=5"></script>
   <script src="/config.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
-  <script src="/radar/trust.js?v=1"></script>
+  <script src="/radar/trust.js?v=2"></script>
 </body>
 </html>

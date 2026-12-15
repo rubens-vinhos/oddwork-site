@@ -60,7 +60,7 @@
     var hist = el("div", "rd-historia" + (p.primeira_venda ? "" : " rd-historia--sem"));
     if (p.primeira_venda) {
       hist.append(el("h3", null, "Como fez a primeira venda"), el("p", null, p.primeira_venda));
-      if (p.prova_primeira) hist.append(el("blockquote", null, "“" + p.prova_primeira + "”"));
+      if (p.prova_primeira_pt) hist.append(el("blockquote", null, "“" + p.prova_primeira_pt + "”"));
     } else {
       hist.append(el("h3", null, "Não contou como fez a primeira venda"));
     }
@@ -68,7 +68,7 @@
     var caixa = el("div", "rd-destaque");
     if (p.clientes) {
       caixa.append(el("h3", null, "Como chegou aos clientes"), el("span", "rd-chip rd-chip--canal", CANAL[p.canal]), el("p", null, p.clientes));
-      if (p.prova) caixa.append(el("blockquote", null, "“" + p.prova + "”"));
+      if (p.prova_pt) caixa.append(el("blockquote", null, "“" + p.prova_pt + "”"));
     }
     if (p.clientes) corpo.append(caixa);
     if (p.passos && p.passos.length) {
@@ -84,10 +84,10 @@
     var dl = el("dl");
     [["Quem paga", p.publico], ["Preço", p.preco], ["Porque resulta", p.resulta], ["O mais difícil", p.complica], ["Ideia para Portugal", p.portugal]]
       .forEach(function (x) { if (x[1]) dl.append(el("dt", null, x[0]), el("dd", null, x[1])); });
-    if (p.fatura) {
+    if (p.citacao_pt) {
       var dd = el("dd");
-      dd.append(el("blockquote", null, "“" + p.fatura.citacao + "”"));
-      dl.append(el("dt", null, "O que o fundador escreveu"), dd);
+      dd.append(el("blockquote", null, "“" + p.citacao_pt + "”"));
+      dl.append(el("dt", null, "O que o fundador escreveu (traduzido)"), dd);
     }
     var pe = el("div", "rd-janela__pe");
     pe.append(ligacao(p.site, "Abrir o site", "botao botao--peq"), ligacao(p.fonte, p.tipo === "investimento" ? "Ver na Y Combinator" : "Ler o relato original", "nt-fonte"));
@@ -132,6 +132,76 @@
     var d = new Date(p.quando * 1000), dias = (Date.now() - d) / 864e5;
     return { recente: dias < 120, texto: dias < 45 ? "Contou este mês" : "Contou em " + MESES[d.getMonth()] + " " + d.getFullYear() };
   }
+
+  // ---------- Pergunta ao radar (IA) ----------
+  var IA = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/radar-ia";
+  var historico = [], conversaEl = document.querySelector("[data-ia-conversa]"), formIA = document.querySelector("[data-ia-form]");
+  function textoIA(caixa, texto) {
+    var porNome = {}, lista = null;
+    projetos.forEach(function (p) { porNome[String(p.nome).toLowerCase()] = p; });
+    texto.split(/\n+/).forEach(function (linha) {
+      linha = linha.trim();
+      if (!linha) return;
+      var alvo;
+      if (/^[-*•]\s+/.test(linha)) {
+        if (!lista) { lista = el("ul"); caixa.append(lista); }
+        alvo = el("li"); lista.append(alvo);
+        linha = linha.replace(/^[-*•]\s+/, "");
+      } else { lista = null; alvo = el("p"); caixa.append(alvo); }
+      linha.split(/(\[\[[^\]]{1,80}\]\])/).forEach(function (pedaco) {
+        var m = /^\[\[(.+)\]\]$/.exec(pedaco), p = m && porNome[m[1].toLowerCase()];
+        if (p) {
+          var b = el("button", "rd-ia__proj", p.nome);
+          b.type = "button";
+          b.addEventListener("click", function () { abrir(p); });
+          alvo.append(b);
+        } else alvo.append(document.createTextNode((m ? m[1] : pedaco).replace(/\*\*/g, "")));
+      });
+    });
+  }
+  function mensagem(eu, texto) {
+    var d = el("div", "rd-ia__msg " + (eu ? "rd-ia__msg--eu" : "rd-ia__msg--ia"));
+    if (eu) d.append(el("p", null, texto)); else textoIA(d, texto);
+    conversaEl.append(d);
+    conversaEl.scrollTop = conversaEl.scrollHeight;
+    return d;
+  }
+  async function perguntar(q) {
+    q = q.trim().slice(0, 500);
+    if (!q || formIA.classList.contains("a-pensar")) return;
+    formIA.classList.add("a-pensar");
+    formIA.querySelector("button").disabled = true;
+    mensagem(true, q);
+    var espera = el("div", "rd-ia__msg rd-ia__msg--ia rd-ia__msg--espera");
+    espera.append(el("p", null, "A ler os projetos…"));
+    conversaEl.append(espera); conversaEl.scrollTop = conversaEl.scrollHeight;
+    var d = null;
+    try {
+      var r = await fetch(IA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pergunta: q, conversa: historico.slice(-8) }) });
+      d = await r.json();
+    } catch (e) { d = null; }
+    espera.remove();
+    if (d && d.texto) {
+      mensagem(false, d.texto);
+      historico.push({ eu: true, texto: q }, { eu: false, texto: d.texto });
+    } else {
+      mensagem(false, (d && d.erro) || "Não consegui responder agora. Tenta daqui a um bocado.");
+    }
+    formIA.classList.remove("a-pensar");
+    formIA.querySelector("button").disabled = false;
+  }
+  formIA.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var campo = formIA.pergunta, q = campo.value;
+    campo.value = "";
+    perguntar(q);
+  });
+  formIA.pergunta.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); formIA.requestSubmit(); }
+  });
+  document.querySelectorAll("[data-ia-sugestoes] button").forEach(function (b) {
+    b.addEventListener("click", function () { perguntar(b.textContent); });
+  });
 
   // ---------- receita da primeira venda ----------
   function receita(d) {

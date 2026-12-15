@@ -17,6 +17,17 @@
     "app-store": "Loja de apps", "chrome-web-store": "Loja do Chrome", community: "Comunidades", communities: "Comunidades",
     influencers: "Influenciadores", ugc: "Vídeos de clientes", "build-in-public": "Construir em público"
   };
+  // O TrustMRR escreve as descrições em inglês: aqui só mostramos números e etiquetas traduzidas.
+  var CATEG = {
+    ai: "Inteligência artificial", saas: "Software por subscrição", "developer-tools": "Ferramentas para programadores",
+    fintech: "Finanças", marketing: "Marketing", ecommerce: "Lojas online", productivity: "Produtividade", "design-tools": "Design",
+    "no-code": "Sem código", analytics: "Estatísticas", "crypto-web3": "Cripto", education: "Educação", "health-fitness": "Saúde e exercício",
+    "social-media": "Redes sociais", "content-creation": "Criação de conteúdo", sales: "Vendas", "customer-support": "Apoio ao cliente",
+    recruiting: "Recrutamento", "real-estate": "Imobiliário", travel: "Viagens", legal: "Jurídico", security: "Segurança",
+    "iot-hardware": "Hardware", "green-tech": "Ambiente", entertainment: "Entretenimento", games: "Jogos", community: "Comunidades",
+    "news-magazines": "Notícias", utilities: "Utilitários", marketplace: "Marketplaces", "mobile-apps": "Apps de telemóvel"
+  };
+  var PUBLICO = { b2b: "Vende a empresas", b2c: "Vende a particulares", both: "Vende a empresas e particulares" };
   var todos = [], aberto = false;
 
   function el(tag, cls, texto) {
@@ -66,11 +77,13 @@
   }
 
   function cartao(x) {
-    var l = x.lista, d = x.detalhe || {}, ins = d.startupInsights || {};
+    var l = x.lista, d = x.detalhe || {};
     var c = el("article", "rd-cartao rd-cartao--trust");
     var v = el("p", "rd-valor", dolares(l.revenue.last30Days));
     v.append(el("small", null, "nos últimos 30 dias"));
-    c.append(v, el("h3", null, String(l.name || x.slug)), el("p", null, String(ins.valueProposition || l.description || "")));
+    var sobre = [CATEG[l.category], PUBLICO[l.targetAudience]].filter(Boolean).join(" · ");
+    c.append(v, el("h3", null, String(l.name || x.slug)));
+    if (sobre) c.append(el("p", null, sobre));
     var ch = ((d.marketingChannels) || []).filter(function (k) { return k && typeof k.slug === "string"; });
     if (ch.length) {
       var chips = el("div", "rd-chips");
@@ -78,7 +91,7 @@
       c.append(chips);
     }
     [["Clientes", l.customers ? Number(l.customers).toLocaleString("pt-PT") : null],
-     ["Preço", ins.pricingModel], ["Para quem", ins.targetPersona]].forEach(function (p) {
+     ["Receita recorrente", l.revenue.mrr ? dolares(l.revenue.mrr) + " por mês" : null]].forEach(function (p) {
       if (!p[1]) return;
       var m = el("p", "rd-mini"); m.append(el("b", null, p[0] + ": "), document.createTextNode(String(p[1]))); c.append(m);
     });
