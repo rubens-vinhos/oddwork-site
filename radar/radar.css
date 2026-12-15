@@ -227,3 +227,4 @@
 .rd-topo__grelha { padding-bottom: 7rem; }
 @media (max-width: 960px) { .rd-topo__grelha { padding-bottom: 5.5rem; } }
 @media (max-width: 620px) { .rd-topo__grelha { padding-bottom: 4.5rem; } }
+.rd-ia__lado, .rd-ia__sugestoes { min-width: 0; }

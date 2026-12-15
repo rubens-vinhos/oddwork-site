@@ -148,8 +148,14 @@
         alvo = el("li"); lista.append(alvo);
         linha = linha.replace(/^[-*•]\s+/, "");
       } else { lista = null; alvo = el("p"); caixa.append(alvo); }
-      linha.split(/(\[\[[^\]]{1,80}\]\])/).forEach(function (pedaco) {
-        var m = /^\[\[(.+)\]\]$/.exec(pedaco), p = m && porNome[m[1].toLowerCase()];
+      // Nomes de projetos viram botões, com ou sem [[ ]] (a IA nem sempre os marca).
+      var nomes = projetos.map(function (p) { return String(p.nome); }).filter(function (n) { return n.length > 3; })
+        .sort(function (x, y) { return y.length - x.length; })
+        .map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+      var padrao = new RegExp("(\\[\\[[^\\]]{1,80}\\]\\]" + (nomes.length ? "|\\b(?:" + nomes.join("|") + ")\\b" : "") + ")", "i");
+      linha.split(padrao).forEach(function (pedaco) {
+        if (!pedaco) return;
+        var m = /^\[\[(.+)\]\]$/.exec(pedaco), p = porNome[(m ? m[1] : pedaco).toLowerCase()];
         if (p) {
           var b = el("button", "rd-ia__proj", p.nome);
           b.type = "button";
