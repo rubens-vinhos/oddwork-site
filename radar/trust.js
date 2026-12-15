@@ -1,5 +1,5 @@
-// theodd radar · dados do TrustMRR. Só aparecem a quem tem sessão da equipa (a mesma do painel);
-// a base de dados recusa a leitura a qualquer outra pessoa.
+// theodd radar · dados do TrustMRR. Só aparecem a quem tem sessão da equipa (a mesma do painel):
+// a função radar-trust confirma a sessão no projeto principal antes de entregar os dados.
 (function () {
   "use strict";
   var CFG = window.ODDWORK || {};
@@ -28,6 +28,7 @@
     "news-magazines": "Notícias", utilities: "Utilitários", marketplace: "Marketplaces", "mobile-apps": "Apps de telemóvel"
   };
   var PUBLICO = { b2b: "Vende a empresas", b2c: "Vende a particulares", both: "Vende a empresas e particulares" };
+  var TRUST = "https://xywgqvwuhlgfuzeypbqd.supabase.co/functions/v1/radar-trust";
   var todos = [], aberto = false;
 
   function el(tag, cls, texto) {
@@ -46,13 +47,17 @@
   }
 
   async function carregar() {
-    var eq = await sb.rpc("e_equipa");
-    if (eq.error || !eq.data) { await sb.auth.signOut(); mostrarEntrar("Esta conta não tem acesso."); return; }
-    var r = await sb.from("radar_trust").select("slug,lista,detalhe,atualizado").limit(200);
+    var sessao = (await sb.auth.getSession()).data.session;
+    if (!sessao) { mostrarEntrar(); return; }
+    var r = null, estado = document.querySelector("[data-trust-estado]");
+    try {
+      var resp = await fetch(TRUST, { method: "POST", headers: { Authorization: "Bearer " + sessao.access_token } });
+      r = await resp.json();
+      if (resp.status === 403 || resp.status === 401) { await sb.auth.signOut(); mostrarEntrar((r && r.erro) || "Esta conta não tem acesso."); return; }
+    } catch (e) { r = null; }
     form.hidden = true; caixa.hidden = false;
-    var estado = document.querySelector("[data-trust-estado]");
-    if (r.error) { estado.textContent = "Ainda não há dados: falta correr o SQL no Supabase."; return; }
-    todos = r.data.filter(function (x) { return x.lista && x.lista.revenue; })
+    if (!r || !r.dados) { estado.textContent = (r && r.erro) || "Não foi possível carregar os dados agora."; return; }
+    todos = r.dados.filter(function (x) { return x.lista && x.lista.revenue; })
       .sort(function (a, b) { return (b.lista.revenue.last30Days || 0) - (a.lista.revenue.last30Days || 0); });
     if (!todos.length) { estado.textContent = "Ainda a recolher. Os primeiros dados chegam uns 20 minutos depois de guardares a chave."; return; }
     var com = todos.filter(function (x) { return x.detalhe; }).length;

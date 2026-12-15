@@ -1,5 +1,7 @@
--- theodd radar · dados do TrustMRR, privados (só a equipa com sessão iniciada lê).
--- Correr no SQL Editor do projeto Supabase PRINCIPAL da Oddwork (ydikcvrdpziwtgjabhnx), o mesmo do painel.
+-- theodd radar · dados do TrustMRR, privados.
+-- Correr no SQL Editor do projeto Supabase "theodd-news" (xywgqvwuhlgfuzeypbqd).
+-- Ninguém lê esta tabela diretamente: só a função radar-trust, depois de confirmar no projeto principal
+-- (o do painel) que quem pede tem sessão iniciada e está na equipa.
 --
 -- Antes, uma única vez:
 --   1. Criar uma chave da API em trustmrr.com (developer dashboard). Começa por tmrr_.
@@ -21,10 +23,6 @@ create table if not exists public.radar_trust (
 );
 alter table public.radar_trust enable row level security;
 revoke all on public.radar_trust from anon, authenticated;
-grant select on public.radar_trust to authenticated;
-drop policy if exists "equipa le trust" on public.radar_trust;
-create policy "equipa le trust" on public.radar_trust
-  for select to authenticated using (public.e_equipa());
 
 create table if not exists public.radar_trust_pedidos (
   id bigint primary key,
