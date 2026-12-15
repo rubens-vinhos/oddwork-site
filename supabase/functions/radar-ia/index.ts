@@ -6,6 +6,20 @@ const ORIGENS = ["https://theoddwork.com"];
 const DADOS = "https://raw.githubusercontent.com/rubens-vinhos/oddwork-site/radar-dados/radar.json";
 const MODELOS = ["gemini-flash-latest", "gemini-flash-lite-latest"];
 
+// Reserva: os outros modelos Flash que a chave permite (lista guardada 1 hora), para quando o Gemini está cheio.
+let reserva: { em: number; nomes: string[] } | null = null;
+async function modelos(chave: string) {
+  if (!reserva || Date.now() - reserva.em > 3_600_000) {
+    const l = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": chave }, signal: AbortSignal.timeout(8_000) })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const nomes = (l?.models ?? []).map((m: { name: string }) => m.name.replace("models/", ""))
+      .filter((n: string) => /^gemini-\d+(\.\d+)?-flash(-lite)?$/.test(n))
+      .sort((a: string, b: string) => parseFloat(b.split("-")[1]) - parseFloat(a.split("-")[1]));
+    reserva = { em: Date.now(), nomes };
+  }
+  return [...MODELOS, ...reserva.nomes.filter((n) => !MODELOS.includes(n)).slice(0, 3)];
+}
+
 // Travões (por instância): 10 perguntas por visitante em 5 minutos e 200 no total por dia.
 const pedidos = new Map<string, number[]>();
 let dia = "";
@@ -99,7 +113,10 @@ Deno.serve(async (req) => {
   const texto = foco ? `SOBRE O PROJETO [[${foco}]]: responde sobre este negócio em concreto (como o fazer em Portugal, quem paga, como chegar aos clientes), usando o que a lista diz dele; compara com outros só se ajudar.\nPERGUNTA: ${pergunta}` : pergunta;
   if (!lista) return resposta({ erro: "O radar ainda não tem projetos. Tenta mais tarde." }, 503);
 
-  for (const modelo of MODELOS) {
+  const fim = Date.now() + 55_000;
+  const lista_modelos = await modelos(chave);
+  for (const modelo of [...lista_modelos, ...MODELOS]) {  // no fim, uma segunda tentativa nos dois habituais
+    if (Date.now() > fim - 5_000) break;
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": chave },
@@ -108,7 +125,7 @@ Deno.serve(async (req) => {
         contents: [...antes, { role: "user", parts: [{ text: texto }] }],
         generationConfig: { temperature: 0.6, maxOutputTokens: 6000 },
       }),
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(Math.max(5_000, Math.min(30_000, fim - Date.now()))),
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const saida = r?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
     if (saida) return resposta({ texto: saida.slice(0, 4000) });
