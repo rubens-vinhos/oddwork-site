@@ -1,0 +1,12 @@
+/* Convite para o avaliador, na página inicial. */
+.convite { margin-top: -1px; padding: 4.5rem 1.25rem 5.5rem; border: 0; background: var(--noite); color: #fff; }
+.convite__cartao { display: grid; grid-template-columns: 1fr minmax(0, 30rem); gap: 1.5rem 3rem; align-items: center; max-width: calc(var(--larg) - 2.5rem); margin: 0 auto; }
+.convite h2 { font: 600 clamp(1.7rem, 3.2vw, 2.4rem)/1.1 var(--titulos); letter-spacing: -.025em; text-wrap: balance; }
+.convite p { margin-top: .6rem; color: #CDD3E1; }
+.convite__form { display: flex; gap: .4rem; padding: .4rem; border-radius: 999px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); transition: box-shadow .25s ease; }
+.convite__form:focus-within { box-shadow: inset 0 0 0 2px var(--laranja); }
+.convite__form input { flex: 1; min-width: 0; padding: 0 1.1rem; border: 0; background: none; color: #fff; font: 500 1.05rem var(--titulos); outline: none; }
+.convite__form input::placeholder { color: #98A2BA; opacity: 1; }
+.convite__form .botao { flex: none; }
+@media (max-width: 860px) { .convite { padding: 2.75rem 1.25rem; background: none; } .convite__cartao { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .convite__form .botao { padding: 0 1.1rem; } .convite__form input { padding: 0 .4rem 0 1rem; } }

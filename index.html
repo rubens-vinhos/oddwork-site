@@ -61,6 +61,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/assets/chuva.css?v=1">
+  <link rel="stylesheet" href="/avaliador/convite.css?v=1">
 </head>
 <body class="lp">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -143,6 +144,20 @@
       </div>
     </section>
 
+    <!-- ============ Avaliador de sites ============ -->
+    <section class="convite" aria-labelledby="convite-titulo">
+      <div class="convite__cartao">
+        <div>
+          <h2 id="convite-titulo">Que nota tem o seu site?</h2>
+          <p>Design, SEO e segurança avaliados em segundos. Grátis e sem registo.</p>
+        </div>
+        <form class="convite__form" action="/avaliador/" method="get">
+          <input name="site" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="300" required placeholder="oseunegocio.pt" aria-label="Endereço do site">
+          <button class="botao" type="submit" data-rastrear="lp-avaliador">Avaliar site</button>
+        </form>
+      </div>
+    </section>
+
     <!-- ============ O que fica automático ============ -->
     <section id="sistema" class="bloco" aria-labelledby="sistema-titulo">
       <div class="bloco__cabeca"><h2 id="sistema-titulo">O que passa a ser automático</h2></div>
@@ -195,6 +210,7 @@
     <!-- a nave caída e cravada no chão, por trás dos links do rodapé -->
     
     <nav class="rodape__links" aria-label="Rodapé">
+      <a href="/avaliador/">Avaliador de sites</a>
       <a href="/privacidade.html">Privacidade</a>
       <a href="/termos.html">Termos</a>
       <button type="button" class="link" data-abrir-cookies>Cookies</button>

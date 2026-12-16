@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-PT" data-mercado="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Avaliador de sites grátis: design, SEO e segurança · Oddwork</title>
+  <meta name="description" content="Escreva o endereço do seu site e receba em segundos três notas, de design, SEO e segurança, com a lista do que deve corrigir. Grátis e sem registo.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Oddwork">
+  <meta property="og:url" content="https://theoddwork.com/avaliador/">
+  <meta property="og:title" content="Que nota tem o seu site?">
+  <meta property="og:description" content="Design, SEO e segurança em segundos. Grátis.">
+  <meta property="og:image" content="https://theoddwork.com/assets/partilha.png">
+  <meta property="og:locale" content="pt_PT">
+  <link rel="canonical" href="https://theoddwork.com/avaliador/">
+  <script type="application/ld+json">
+    { "@context": "https://schema.org", "@type": "WebApplication", "name": "Avaliador de sites da Oddwork", "url": "https://theoddwork.com/avaliador/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "pt-PT", "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" } }
+  </script>
+  <meta name="theme-color" content="#131A2B">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/assets/simbolo-icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preload" href="/assets/fontes/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css?v=20261202b">
+  <link rel="stylesheet" href="/diagnostico/lp.css?v=20261202b">
+  <script>
+    // Ecrã de carregamento: marca antes de pintar (1.ª visita da sessão = animação completa).
+    (function (d) {
+      // vindo da chuva de símbolos: sem ecrã de carregamento
+      try { if (sessionStorage.getItem("oddwork-chuva") === "1") return; } catch (e) {}
+      d.classList.add("a-carregar");
+      try { if (!sessionStorage.getItem("oddwork-visto")) { d.classList.add("primeira-vez"); sessionStorage.setItem("oddwork-visto", "1"); } } catch (e) {}
+    })(document.documentElement);
+  </script>
+  <link rel="stylesheet" href="/assets/transicao.css?v=2">
+  <link rel="stylesheet" href="/assets/chuva.css?v=1">
+  <link rel="stylesheet" href="/avaliador/avaliador.css?v=1">
+</head>
+<body class="lp lp-avaliador">
+  <div class="carregador" data-carregador aria-hidden="true">
+    <div class="carregador__fundo"></div>
+    <svg class="carregador__simbolo" viewBox="-420 -420 840 840" fill="currentColor"><g class="carregador__giro">
+      <g><g class="carregador__pa" style="--i:0"><polygon points="-8,-78 -34,-82 -60,-198 -42,-332 -8,-376"/><polygon points="8,-78 34,-82 60,-198 42,-332 8,-376"/><polygon points="-50,-92 -76,-212 -118,-136 -100,-102"/><polygon points="50,-92 76,-212 118,-136 100,-102"/></g></g>
+      <g transform="rotate(120)"><g class="carregador__pa" style="--i:1"><polygon points="-8,-78 -34,-82 -60,-198 -42,-332 -8,-376"/><polygon points="8,-78 34,-82 60,-198 42,-332 8,-376"/><polygon points="-50,-92 -76,-212 -118,-136 -100,-102"/><polygon points="50,-92 76,-212 118,-136 100,-102"/></g></g>
+      <g transform="rotate(240)"><g class="carregador__pa" style="--i:2"><polygon points="-8,-78 -34,-82 -60,-198 -42,-332 -8,-376"/><polygon points="8,-78 34,-82 60,-198 42,-332 8,-376"/><polygon points="-50,-92 -76,-212 -118,-136 -100,-102"/><polygon points="50,-92 76,-212 118,-136 100,-102"/></g></g>
+      <circle class="carregador__centro" r="48" fill="#F26A21"/>
+    </g></svg>
+    <p class="carregador__marca">the<em>odd</em>work</p>
+    <div class="carregador__barra"><i></i></div>
+  </div>
+  <script src="/assets/transicao.js?v=2"></script>
+  <script src="/assets/chuva.js?v=1"></script>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="pa">
+        <polygon points="-8,-78 -34,-82 -60,-198 -42,-332 -8,-376"/>
+        <polygon points="8,-78 34,-82 60,-198 42,-332 8,-376"/>
+        <polygon points="-50,-92 -76,-212 -118,-136 -100,-102"/>
+        <polygon points="50,-92 76,-212 118,-136 100,-102"/>
+      </g>
+      <g id="simbolo"><use href="#pa"/><use href="#pa" transform="rotate(120)"/><use href="#pa" transform="rotate(240)"/><circle r="48" fill="#F26A21"/></g>
+      <symbol id="i-whats" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.2-.2-.5-.3Z"/></symbol>
+    </defs>
+  </svg>
+
+    <div class="noite av-noite">
+    <header class="topo">
+      <a class="marca" href="/" aria-label="Oddwork, página inicial"><svg viewBox="-420 -420 840 840" fill="currentColor" aria-hidden="true"><use href="#simbolo"/></svg><span>the<em>odd</em>work</span></a>
+    </header>
+
+    <main class="av" id="conteudo">
+      <header class="av-cabeca">
+        <h1>Que nota tem o seu site?</h1>
+        <p>Veja em segundos como está em design, SEO e segurança, e o que deve corrigir primeiro.</p>
+      </header>
+
+      <form class="av-form" id="av-form" novalidate>
+        <label class="av-sr" for="av-site">Endereço do site</label>
+        <input id="av-site" name="site" type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="oseunegocio.pt" aria-describedby="av-erro">
+        <button class="botao" type="submit" data-rastrear="avaliador-avaliar">Avaliar site</button>
+      </form>
+      <p class="av-erro" id="av-erro" role="alert" hidden></p>
+
+      <section class="av-painel" id="av-painel" data-estado="inicio" aria-live="polite">
+        <svg class="av-simbolo" viewBox="-400 -400 800 800" aria-hidden="true">
+          <defs>
+            <clipPath id="av-c-design"><circle r="0" data-enche="design"/></clipPath>
+            <clipPath id="av-c-seo"><circle r="0" data-enche="seo"/></clipPath>
+            <clipPath id="av-c-seguranca"><circle r="0" data-enche="seguranca"/></clipPath>
+          </defs>
+          <g class="av-simbolo__giro">
+            <g class="av-simbolo__fundo"><use href="#pa"/><use href="#pa" transform="rotate(120)"/><use href="#pa" transform="rotate(240)"/></g>
+            <g clip-path="url(#av-c-design)"><use href="#pa" data-pa="design"/></g>
+            <g clip-path="url(#av-c-seo)"><use href="#pa" transform="rotate(120)" data-pa="seo"/></g>
+            <g clip-path="url(#av-c-seguranca)"><use href="#pa" transform="rotate(240)" data-pa="seguranca"/></g>
+            <circle r="48" fill="#F26A21"/>
+          </g>
+        </svg>
+        <div class="av-resumo">
+          <p class="av-espera" id="av-espera">Cada pá do símbolo é uma nota. Quanto mais cheia, melhor.</p>
+          <h2 class="av-total" id="av-total" tabindex="-1" hidden></h2>
+          <p class="av-frase" id="av-frase" hidden></p>
+          <ul class="av-notas">
+            <li data-nota="design"><span>Design</span><b>–</b></li>
+            <li data-nota="seo"><span>SEO</span><b>–</b></li>
+            <li data-nota="seguranca"><span>Segurança</span><b>–</b></li>
+          </ul>
+        </div>
+      </section>
+
+      <div id="av-resultado" hidden>
+        <p class="av-aviso" id="av-incompleto" hidden>Este site só se monta depois de correr código, por isso alguns pontos ficaram por avaliar.</p>
+        <div class="av-areas" id="av-areas"></div>
+        <section class="av-ajuda">
+          <h2>Quer que tratemos disto?</h2>
+          <p>Mande-nos o resultado pelo WhatsApp e dizemos-lhe o que vale a pena corrigir primeiro.</p>
+          <a class="botao" id="av-whats" href="#" target="_blank" rel="noopener" data-rastrear="avaliador-whats"><svg width="20" height="20" aria-hidden="true"><use href="#i-whats"/></svg>Enviar pelo WhatsApp</a>
+        </section>
+      </div>
+
+      <section class="av-como">
+        <h2>Como avaliamos</h2>
+        <p>Abrimos a página uma vez, como faria um visitante, e lemos o código, os estilos e os registos públicos do domínio. Não tentamos entrar em lado nenhum e não guardamos o endereço.</p>
+        <p>No design medimos o que tem medida: telemóvel, letra, botões, contactos e imagens. Se o site é bonito, isso só uma pessoa pode dizer.</p>
+        <p>A nota é um ponto de partida. Não substitui uma auditoria de segurança completa.</p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="rodape lp-rodape">
+    <nav class="rodape__links" aria-label="Rodapé">
+      <a href="/privacidade.html">Privacidade</a>
+      <a href="/termos.html">Termos</a>
+    </nav>
+    <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
+  </footer>
+
+  <script>
+    // Esta página não tem o aviso de cookies: lê a escolha já guardada.
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem("oddwork-cookies"));
+        window.oddworkConsentimento = c && c.v === 2 ? c : null;
+      } catch (e) { window.oddworkConsentimento = null; }
+    })();
+  </script>
+  <script src="/config.js"></script>
+  <script src="/anuncios.js"></script>
+  <script src="/rastreio.js"></script>
+  <script src="/avaliador/avaliador.js?v=1"></script>
+</body>
+</html>
