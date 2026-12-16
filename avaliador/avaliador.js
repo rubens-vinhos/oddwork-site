@@ -7,7 +7,7 @@
   var AREAS = Object.keys(NOMES);
   var $ = function (id) { return document.getElementById(id); };
   var form = $("av-form"), campo = $("av-site"), botao = form.querySelector("button"), painel = $("av-painel");
-  var ocupado = false;
+  var ocupado = false, vezAtual = 0, semAspeto = false;
 
   function el(tag, classe, texto) {
     var e = document.createElement(tag);
@@ -16,9 +16,10 @@
     return e;
   }
   function cor(n) { return n >= 80 ? "bem" : n >= 50 ? "aviso" : "falha"; }
-  function encher(area, nota) {
+  function encher(area, nota, espera) {
     var n = document.querySelector('[data-nota="' + area + '"] b');
-    n.textContent = nota === null ? "–" : nota;
+    n.textContent = nota === null ? (espera ? "" : "–") : nota;
+    if (espera) n.appendChild(el("small", "", espera));
     if (nota === null) n.removeAttribute("data-cor"); else n.dataset.cor = cor(nota);
     // A pá vai do raio 78 ao 378.
     document.querySelector('[data-enche="' + area + '"]').style.r = (nota === null ? 0 : 78 + nota * 3) + "px";
@@ -27,7 +28,7 @@
   function erro(t) { $("av-erro").textContent = t || ""; $("av-erro").hidden = !t; }
   function limpar() {
     AREAS.forEach(function (a) { encher(a, null); });
-    $("av-resultado").hidden = $("av-total").hidden = $("av-frase").hidden = true;
+    $("av-resultado").hidden = $("av-total").hidden = $("av-frase").hidden = $("av-site-visto").hidden = true;
     $("av-espera").hidden = false;
   }
 
@@ -41,6 +42,7 @@
     var t = el("span", "", p.titulo);
     t.prepend(el("span", "av-sr", p.estado === "falha" ? "Por corrigir: " : "A melhorar: "));
     s.appendChild(t);
+    if (Math.round(p.perde) >= 1) s.appendChild(el("span", "av-perde", "−" + Math.round(p.perde)));
     d.appendChild(s);
     d.appendChild(el("p", "", p.texto));
     if (p.corrigir) {
@@ -54,11 +56,10 @@
 
   function area(nome, pontos) {
     var s = el("section", "av-area");
-    var perde = function (p) { return p.peso * (p.estado === "falha" ? 1 : 0.6); };
-    var maus = pontos.filter(function (p) { return p.estado !== "bem"; }).sort(function (a, b) { return perde(b) - perde(a); });
+    var maus = pontos.filter(function (p) { return p.estado !== "bem"; }).sort(function (a, b) { return b.perde - a.perde; });
     var bons = pontos.filter(function (p) { return p.estado === "bem"; });
     s.appendChild(el("h2", "", NOMES[nome]));
-    s.appendChild(el("p", "", !maus.length ? "Nada a corrigir." : maus.length === 1 ? "1 ponto a melhorar" : maus.length + " pontos a melhorar"));
+    s.appendChild(el("p", "", !maus.length ? (nome === "design" && semAspeto ? "Nada a corrigir no código." : "Nada a corrigir.") : maus.length === 1 ? "1 ponto a melhorar" : maus.length + " pontos a melhorar"));
     var l = el("div", "av-lista");
     maus.forEach(function (p, i) { l.appendChild(ponto(p, i === 0)); });
     if (bons.length) {
@@ -67,7 +68,7 @@
       bons.forEach(function (p) {
         var li = el("li");
         li.appendChild(el("b", "", p.titulo));
-        li.appendChild(el("span", "", p.texto));
+        li.appendChild(el("span", "", p.texto + (p.corrigir ? " Para ir mais longe: " + p.corrigir : "")));
         u.appendChild(li);
       });
       d.appendChild(u);
@@ -77,33 +78,130 @@
     return s;
   }
 
-  function mostrar(r) {
-    var total = $("av-total"), n = el("strong", "", r.total);
+  // ---------- O site avaliado ----------
+  function imagem(id, url) {
+    var i = $(id);
+    i.hidden = true;
+    i.onload = function () { i.hidden = false; };
+    i.onerror = function () { i.hidden = true; };
+    if (url) i.src = url; else i.removeAttribute("src");
+  }
+  function verSite(s) {
+    $("av-endereco").textContent = s.endereco;
+    $("av-nome").textContent = s.nome;
+    $("av-descricao").textContent = s.descricao || (s.titulo !== s.nome ? s.titulo : "");
+    imagem("av-icone", s.icone);
+    imagem("av-capa", s.capa);
+    $("av-foto").hidden = true;
+    $("av-foto").removeAttribute("src");
+    $("av-foto-espera").hidden = false;
+    $("av-site-visto").hidden = false;
+  }
+  function comPrazo(ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; }
+
+  // Pede a fotografia ao Microlink a partir deste browser (o uso gratuito é contado por visitante).
+  function fotografar(s, vez) {
+    var q = new URLSearchParams({ url: s.url, screenshot: "true", meta: "false", waitUntil: "load", "screenshot.type": "jpeg",
+      "viewport.width": "1200", "viewport.height": "1500", "viewport.deviceScaleFactor": "1" });
+    return fetch("https://api.microlink.io/?" + q, { signal: comPrazo(25000) })
+      .then(function (x) { return x.ok ? x.json() : null; })
+      .then(function (d) {
+        var f = d && d.data && d.data.screenshot;
+        // Imagens muito leves são páginas em branco ou verificações anti-robô.
+        if (vez !== vezAtual || !f || f.size < 30000 || !/^https:\/\/[a-z0-9-]+\.microlink\.io\//.test(f.url)) return null;
+        var i = $("av-foto");
+        i.alt = "Página inicial de " + s.endereco;
+        i.onload = function () { if (vez === vezAtual && i.dataset.recusada !== f.url) i.hidden = false; };
+        i.src = f.url;
+        return f.url;
+      })
+      .catch(function () { return null; })
+      .then(function (url) { if (vez === vezAtual) $("av-foto-espera").hidden = true; return url; });
+  }
+  function verAspeto(s, vez) {
+    return fotografar(s, vez).then(function (url) {
+      if (!url) return null;
+      return fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ imagem: url }), signal: comPrazo(30000) })
+        .then(function (x) { return x.ok ? x.json() : null; })
+        .then(function (a) {
+          if (a && a.valida === false && vez === vezAtual) { $("av-foto").dataset.recusada = url; $("av-foto").hidden = true; }
+          return a && a.valida ? a : null;
+        })
+        .catch(function () { return null; });
+    });
+  }
+
+  // Design: 60% o que se vê, 40% o código. Sem o aspeto, só o código, com teto de 80.
+  function juntarDesign(r, a) {
+    var codigo = r.pontos.filter(function (p) { return p.area === "design"; });
+    var outros = r.pontos.filter(function (p) { return p.area !== "design"; });
+    if (!a) { r.notas.design = Math.min(80, r.notas.design); return; }
+    var pesar = function (l, f) { return l.map(function (p) { p.perde *= f; return p; }); };
+    r.notas.design = Math.round(r.notas.design * 0.4 + a.nota * 0.6);
+    r.pontos = outros.concat(pesar(a.pontos, 0.6), pesar(codigo, 0.4));
+  }
+
+  function mostrarAreas(r, aspetoPronto) {
+    var caixa = $("av-areas");
+    caixa.textContent = "";
+    AREAS.forEach(function (a) {
+      var s;
+      if (a === "design" && !aspetoPronto) {
+        s = el("section", "av-area");
+        s.appendChild(el("h2", "", NOMES[a]));
+        s.appendChild(el("p", "", "A olhar para a página…"));
+      } else s = area(a, r.pontos.filter(function (p) { return p.area === a; }));
+      if (a === "seo") {
+        var g = el("a", "av-google", "Ver que páginas o Google já conhece");
+        g.href = "https://www.google.com/search?q=" + encodeURIComponent("site:" + r.site.endereco);
+        g.target = "_blank"; g.rel = "noopener";
+        s.appendChild(g);
+      }
+      caixa.appendChild(s);
+    });
+  }
+
+  function mostrarInicio(r) {
+    verSite(r.site);
+    $("av-espera").hidden = true;
+    var total = $("av-total");
+    total.textContent = r.site.endereco;
+    total.hidden = $("av-frase").hidden = false;
+    $("av-frase").textContent = "Falta ver o aspeto da página. Mais alguns segundos.";
+    encher("design", null, "a ver…");
+    encher("seo", r.notas.seo);
+    encher("seguranca", r.notas.seguranca);
+    $("av-incompleto").hidden = !r.incompleto;
+    $("av-sem-aspeto").hidden = true;
+    mostrarAreas(r, false);
+    $("av-resultado").hidden = false;
+    $("av-whats").parentNode.hidden = true;
+    total.focus({ preventScroll: true });
+    if (painel.getBoundingClientRect().bottom > innerHeight) painel.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
+  function mostrarFim(r, a) {
+    semAspeto = !a;
+    juntarDesign(r, a);
+    var media = Math.round((r.notas.design + r.notas.seo + r.notas.seguranca) / 3);
+    var total = $("av-total"), n = el("strong", "", media);
     total.textContent = "";
     n.appendChild(el("small", "", "em 100"));
     total.appendChild(n);
-    total.appendChild(document.createTextNode(r.site));
-    var pior = AREAS.slice().sort(function (a, b) { return r.notas[a] - r.notas[b]; })[0];
-    $("av-frase").textContent = r.notas[pior] >= 90 ? "Está em muito boa forma nas três áreas." : "O que mais puxa a nota para baixo: " + NOMES[pior].replace("Design", "design").replace("Segurança", "segurança") + ".";
-    $("av-espera").hidden = true;
-    total.hidden = $("av-frase").hidden = false;
-    AREAS.forEach(function (a) { encher(a, r.notas[a]); });
-    $("av-incompleto").hidden = !r.incompleto;
-    var caixa = $("av-areas");
-    caixa.textContent = "";
-    AREAS.forEach(function (a) { caixa.appendChild(area(a, r.pontos.filter(function (p) { return p.area === a; }))); });
-    var fone = (window.ODDWORK || {}).whatsapp;
-    $("av-whats").href = "https://wa.me/" + fone + "?text=" + encodeURIComponent(
-      "Olá! Avaliei o site " + r.site + " e teve " + r.total + " em 100 (design " + r.notas.design + ", SEO " + r.notas.seo + ", segurança " + r.notas.seguranca + "). O que vale a pena corrigir primeiro?");
-    $("av-resultado").hidden = false;
-    total.focus({ preventScroll: true });
-    var topo = painel.getBoundingClientRect();
-    if (topo.bottom > innerHeight) painel.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    total.appendChild(document.createTextNode(r.site.endereco));
+    var pior = AREAS.slice().sort(function (x, y) { return r.notas[x] - r.notas[y]; })[0];
+    $("av-frase").textContent = r.notas[pior] >= 90 ? "Está em muito boa forma nas três áreas." : "O que mais puxa a nota para baixo: " + { design: "design", seo: "SEO", seguranca: "segurança" }[pior] + ".";
+    encher("design", r.notas.design);
+    $("av-sem-aspeto").hidden = !!a;
+    mostrarAreas(r, true);
+    $("av-whats").href = "https://wa.me/" + (window.ODDWORK || {}).whatsapp + "?text=" + encodeURIComponent(
+      "Olá! Avaliei o site " + r.site.endereco + " e teve " + media + " em 100 (design " + r.notas.design + ", SEO " + r.notas.seo + ", segurança " + r.notas.seguranca + "). O que vale a pena corrigir primeiro?");
+    $("av-whats").parentNode.hidden = false;
   }
 
   function avaliar() {
     if (ocupado) return;
-    var site = campo.value.trim();
+    var site = campo.value.replace(/\s+/g, ""), vez = ++vezAtual;
     erro("");
     if (!site) { erro("Escreva o endereço do site, por exemplo oseunegocio.pt."); campo.focus(); return; }
     ocupado = botao.disabled = true;
@@ -117,7 +215,8 @@
       .then(function (r) {
         if (!r || !r.notas) throw { aviso: (r && r.erro) || "" };
         painel.dataset.estado = "pronto";
-        mostrar(r);
+        mostrarInicio(r);
+        verAspeto(r.site, vez).then(function (a) { if (vez === vezAtual) mostrarFim(r, a); });
       })
       .catch(function (e) {
         painel.dataset.estado = "inicio";
@@ -132,6 +231,7 @@
   }
 
   form.addEventListener("submit", function (e) { e.preventDefault(); avaliar(); });
+  $("av-outro").addEventListener("click", function () { campo.focus(); campo.select(); });
   // Vindo da página inicial (/avaliador/?site=…): avalia logo.
   var pedido = new URLSearchParams(location.search).get("site");
   if (pedido) { campo.value = pedido.slice(0, 300); avaliar(); }

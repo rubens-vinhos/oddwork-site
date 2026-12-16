@@ -35,7 +35,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/assets/chuva.css?v=1">
-  <link rel="stylesheet" href="/avaliador/avaliador.css?v=1">
+  <link rel="stylesheet" href="/avaliador/avaliador.css?v=2">
 </head>
 <body class="lp lp-avaliador">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -83,6 +83,21 @@
       <p class="av-erro" id="av-erro" role="alert" hidden></p>
 
       <section class="av-painel" id="av-painel" data-estado="inicio" aria-live="polite">
+        <div class="av-site" id="av-site-visto" hidden>
+          <figure class="av-janela">
+            <div class="av-janela__barra"><img id="av-icone" alt="" width="18" height="18" referrerpolicy="no-referrer"><span id="av-endereco"></span></div>
+            <div class="av-janela__vista">
+              <div class="av-cartao" id="av-cartao">
+                <img id="av-capa" alt="" referrerpolicy="no-referrer" hidden>
+                <div><b id="av-nome"></b><p id="av-descricao"></p></div>
+              </div>
+              <img class="av-foto" id="av-foto" alt="" hidden>
+              <span class="av-janela__espera" id="av-foto-espera">A fotografar a página…</span>
+            </div>
+          </figure>
+          <p class="av-outro">Não é este o site? <button type="button" class="link" id="av-outro">Escrever outro endereço</button></p>
+        </div>
+        <div class="av-lado">
         <svg class="av-simbolo" viewBox="-400 -400 800 800" aria-hidden="true">
           <defs>
             <clipPath id="av-c-design"><circle r="0" data-enche="design"/></clipPath>
@@ -107,10 +122,12 @@
             <li data-nota="seguranca"><span>Segurança</span><b>–</b></li>
           </ul>
         </div>
+        </div>
       </section>
 
       <div id="av-resultado" hidden>
         <p class="av-aviso" id="av-incompleto" hidden>Este site só se monta depois de correr código, por isso alguns pontos ficaram por avaliar.</p>
+        <p class="av-aviso" id="av-sem-aspeto" hidden>Desta vez não conseguimos avaliar o aspeto da página. O design conta só com o código e fica, no máximo, em 80.</p>
         <div class="av-areas" id="av-areas"></div>
         <section class="av-ajuda">
           <h2>Quer que tratemos disto?</h2>
@@ -121,9 +138,10 @@
 
       <section class="av-como">
         <h2>Como avaliamos</h2>
-        <p>Abrimos a página uma vez, como faria um visitante, e lemos o código, os estilos e os registos públicos do domínio. Não tentamos entrar em lado nenhum e não guardamos o endereço.</p>
-        <p>No design medimos o que tem medida: telemóvel, letra, botões, contactos e imagens. Se o site é bonito, isso só uma pessoa pode dizer.</p>
-        <p>A nota é um ponto de partida. Não substitui uma auditoria de segurança completa.</p>
+        <p><b>Design:</b> uma inteligência artificial olha para a imagem da página e avalia clareza, leitura, coerência e cuidado. Juntamos o que o código mostra: telemóvel, botões, letras e contactos.</p>
+        <p><b>SEO:</b> um terço da nota é a preparação da página. O resto é a presença na internet: quantas páginas tem, se é um site conhecido e há quantos anos existe. O Google não divulga a posição de cada site, por isso é uma estimativa.</p>
+        <p><b>Segurança:</b> vemos as proteções que estão à vista. Não tentamos entrar em lado nenhum, e a nota não substitui uma auditoria completa.</p>
+        <p>Não guardamos o endereço. Para fazer a avaliação, ele é consultado em serviços externos: Google (DNS e inteligência artificial), Tranco, Internet Archive e Microlink, que tira a fotografia a pedido do seu browser.</p>
       </section>
     </main>
   </div>
@@ -148,6 +166,6 @@
   <script src="/config.js"></script>
   <script src="/anuncios.js"></script>
   <script src="/rastreio.js"></script>
-  <script src="/avaliador/avaliador.js?v=1"></script>
+  <script src="/avaliador/avaliador.js?v=2"></script>
 </body>
 </html>
