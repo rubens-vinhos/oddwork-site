@@ -2,7 +2,7 @@
 // Publicada no projeto Supabase "theodd-news" (xywgqvwuhlgfuzeypbqd). Função pública, sem login (Verify JWT desligado).
 // Só faz o que um visitante normal faz: abre a página, os estilos, o robots.txt, o sitemap e consulta o DNS.
 // Não procura ficheiros escondidos, não testa palavras-passe nem tenta entrar em lado nenhum. Não guarda nada.
-import { parse } from "npm:node-html-parser@6.1.13";
+import { parseHTML } from "npm:linkedom@0.18.12"; // leitura linear, mesmo com HTML feito para a bloquear
 
 const ORIGENS = ["https://theoddwork.com"];
 const AGENTE = "Mozilla/5.0 (compatible; OddworkAvaliador/1.0; +https://theoddwork.com/avaliador/)";
@@ -50,60 +50,162 @@ function ipPublico(ip: string) {
 }
 
 const PROIBIDOS = /(^|\.)(localhost|local|internal|intranet|lan|home|corp|test|example|invalid|onion|arpa)$/i;
-async function confirmar(u: URL, vistos: Map<string, Promise<boolean>>) {
-  if (!/^https?:$/.test(u.protocol) || u.port || u.username || u.password) return false;
+// Devolve os IPs confirmados do endereço, ou null se não for um site público.
+type Vistos = Map<string, Promise<string[] | null>>;
+async function confirmar(u: URL, vistos: Vistos): Promise<string[] | null> {
+  if (!/^https?:$/.test(u.protocol) || u.port || u.username || u.password) return null;
   const h = u.hostname.replace(/\.$/, "");
-  if (!/^([a-z0-9_-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(h) || PROIBIDOS.test(h)) return false;
+  if (!/^([a-z0-9_-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(h) || PROIBIDOS.test(h)) return null;
   if (!vistos.has(h)) {
     vistos.set(h, Promise.all([dns(h, "A"), dns(h, "AAAA")]).then(([a, b]) => {
       const ips = [...(a ?? []), ...(b ?? [])];
-      return ips.length > 0 && ips.every(ipPublico);
+      return ips.length > 0 && ips.every(ipPublico) ? ips : null;
     }));
   }
   return await vistos.get(h)!;
 }
 
+// Pedido HTTP feito diretamente ao IP confirmado. O fetch voltaria a consultar o DNS e, entre as duas
+// consultas, o dono do domínio podia trocá-lo por um endereço interno. O certificado é validado para o nome.
+type Resposta = { estado: number; h: Headers; corpo: Uint8Array; cortado: boolean; ms: number };
+async function pedir(u: URL, vistos: Vistos, limite: number, sinal: AbortSignal): Promise<Resposta> {
+  const ips = await confirmar(u, vistos);
+  if (!ips) throw new Aviso("endereço");
+  let con: Deno.Conn | undefined;
+  const fechar = () => { try { con?.close(); } catch { /* já fechada */ } };
+  const corte = new Promise<never>((_, falha) => {
+    const f = () => { falha(new Error("Signal timed out.")); fechar(); };
+    sinal.aborted ? f() : sinal.addEventListener("abort", f, { once: true });
+  });
+  corte.catch(() => {});
+  const trabalho = (async () => {
+    const seguro = u.protocol === "https:";
+    let erro: unknown;
+    for (const hostname of ips.slice(0, 2)) {
+      try { con = await Deno.connect({ hostname, port: seguro ? 443 : 80 }); break; } catch (e) { erro = e; }
+    }
+    if (!con) throw erro;
+    if (sinal.aborted) { fechar(); throw new Error("Signal timed out."); }
+    if (seguro) {
+      const tls = await Deno.startTls(con as Deno.TcpConn, { hostname: u.hostname, alpnProtocols: ["http/1.1"] });
+      con = tls;
+      await tls.handshake();
+    }
+    const envio = new TextEncoder().encode(`GET ${u.pathname}${u.search} HTTP/1.1\r\nHost: ${u.hostname}\r\nUser-Agent: ${AGENTE}\r\n` +
+      "Accept: text/html,text/css,*/*;q=0.8\r\nAccept-Language: pt-PT,pt;q=0.9,en;q=0.6\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n");
+    for (let n = 0; n < envio.length;) n += await con.write(envio.subarray(n));
+    return await receber(con, limite);
+  })();
+  trabalho.catch(() => {});
+  try { return await Promise.race([trabalho, corte]); } finally { fechar(); }
+}
+
+async function receber(con: Deno.Conn, limite: number): Promise<Resposta> {
+  let buf = new Uint8Array(0), fim = false;
+  const pedaco = new Uint8Array(65_536);
+  const mais = async () => {
+    if (fim) return false;
+    // Há servidores que fecham a ligação TLS sem avisar: conta como fim.
+    const n = await con.read(pedaco).catch((e) => { if (/eof|close_notify/i.test(String(e))) return null; throw e; });
+    if (n === null) { fim = true; return false; }
+    const novo = new Uint8Array(buf.length + n);
+    novo.set(buf); novo.set(pedaco.subarray(0, n), buf.length);
+    buf = novo;
+    return true;
+  };
+  const latin = new TextDecoder("latin1");
+  const procurar = (seq: number[], de = 0) => {
+    for (let i = de; i + seq.length <= buf.length; i++) if (seq.every((x, k) => buf[i + k] === x)) return i;
+    return -1;
+  };
+  const t0 = performance.now();
+  let estado = 0, h = new Headers(), ms = 0;
+  do { // salta as respostas provisórias (1xx)
+    let f: number;
+    while ((f = procurar([13, 10, 13, 10])) < 0) if (buf.length > 100_000 || !await mais()) throw new Error("resposta inválida");
+    const linhas = latin.decode(buf.subarray(0, f)).split("\r\n");
+    estado = Number(linhas[0].match(/^HTTP\/1\.[01] (\d{3})/)?.[1] ?? 0);
+    if (!estado) throw new Error("resposta inválida");
+    h = new Headers();
+    for (const l of linhas.slice(1)) {
+      const k = l.indexOf(":");
+      if (k > 0) try { h.append(l.slice(0, k).trim(), l.slice(k + 1).trim()); } catch { /* cabeçalho inválido */ }
+    }
+    buf = buf.slice(f + 4);
+    ms = Math.round(performance.now() - t0);
+  } while (estado < 200);
+
+  const partes: Uint8Array[] = [];
+  let total = 0, cortado = false;
+  const guardar = (x: Uint8Array) => { partes.push(x); total += x.length; if (total >= limite) cortado = true; };
+  if ((estado >= 300 && estado < 400) || estado === 204) { /* sem corpo que interesse */ }
+  else if (/chunked/i.test(h.get("transfer-encoding") ?? "")) {
+    while (!cortado) {
+      let f: number;
+      while ((f = procurar([13, 10])) < 0) if (buf.length > 1_000 || !await mais()) break;
+      if (f < 0) break;
+      const tam = parseInt(latin.decode(buf.subarray(0, f)), 16);
+      if (!(tam > 0)) break;
+      buf = buf.subarray(f + 2);
+      let falta = tam;
+      while (falta > 0 && !cortado) {
+        if (!buf.length && !await mais()) break;
+        const x = buf.subarray(0, falta);
+        guardar(x); falta -= x.length; buf = buf.subarray(x.length);
+      }
+      while (!cortado && buf.length < 2 && await mais());
+      buf = buf.subarray(2);
+      if (fim && !buf.length) break;
+    }
+  } else {
+    let falta = Number(h.get("content-length") ?? Infinity);
+    if (!(falta >= 0)) falta = Infinity;
+    while (falta > 0 && !cortado) {
+      if (!buf.length && !await mais()) break;
+      const x = buf.slice(0, Math.min(buf.length, falta));
+      guardar(x); falta -= x.length; buf = new Uint8Array(0);
+    }
+  }
+  let corpo = juntar(partes, total);
+  if (/gzip/i.test(h.get("content-encoding") ?? "") && corpo.length) {
+    // O limite vale também depois de descomprimir.
+    const leitor = new Blob([corpo]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+    const abertas: Uint8Array[] = [];
+    let n = 0;
+    try {
+      while (n < limite) { const { done, value } = await leitor.read(); if (done) break; abertas.push(value); n += value.length; }
+      if (n >= limite) { cortado = true; await leitor.cancel(); }
+    } catch { if (!cortado) throw new Error("resposta inválida"); }
+    corpo = juntar(abertas, n);
+  }
+  return { estado, h, corpo, cortado, ms };
+}
+function juntar(partes: Uint8Array[], total: number) {
+  const tudo = new Uint8Array(total);
+  let p = 0;
+  for (const x of partes) { tudo.set(x, p); p += x.length; }
+  return tudo;
+}
+
 type Pagina = { url: URL; estado: number; h: Headers; texto: string; ms: number; cortado: boolean };
-async function abrir(inicio: URL, vistos: Map<string, Promise<boolean>>, limite = 1_500_000, prazo = 9_000, saltos = 5): Promise<Pagina> {
+async function abrir(inicio: URL, vistos: Vistos, limite = 1_500_000, prazo = 9_000, saltos = 5): Promise<Pagina> {
   let u = inicio;
   const sinal = AbortSignal.timeout(prazo);
   for (let i = 0; i <= saltos; i++) {
-    if (!await confirmar(u, vistos)) throw new Aviso("endereço");
-    const t0 = performance.now();
-    const r = await fetch(u, { redirect: "manual", signal: sinal, headers: { "User-Agent": AGENTE, Accept: "text/html,text/css,*/*;q=0.8", "Accept-Language": "pt-PT,pt;q=0.9,en;q=0.6" } });
-    const ms = Math.round(performance.now() - t0);
-    const destino = r.headers.get("location");
-    if (r.status >= 300 && r.status < 400 && destino) {
-      await r.body?.cancel();
-      u = new URL(destino, u);
-      continue;
-    }
-    const { texto, cortado } = await ler(r, limite);
-    return { url: u, estado: r.status, h: r.headers, texto, ms, cortado };
+    const r = await pedir(u, vistos, limite, sinal);
+    const destino = r.h.get("location");
+    if (r.estado >= 300 && r.estado < 400 && destino) { u = new URL(destino, u); continue; }
+    return { url: u, estado: r.estado, h: r.h, texto: decifrar(r), ms: r.ms, cortado: r.cortado };
   }
   throw new Aviso("voltas");
 }
 
-async function ler(r: Response, limite: number) {
-  const leitor = r.body?.getReader();
-  if (!leitor) return { texto: "", cortado: false };
-  const partes: Uint8Array[] = [];
-  let total = 0, cortado = false;
-  while (true) {
-    const { done, value } = await leitor.read();
-    if (done) break;
-    partes.push(value);
-    total += value.length;
-    if (total >= limite) { cortado = true; await leitor.cancel(); break; }
-  }
-  const tudo = new Uint8Array(total);
-  let p = 0;
-  for (const x of partes) { tudo.set(x, p); p += x.length; }
-  const cabeca = new TextDecoder("latin1").decode(tudo.subarray(0, 2048));
-  const nome = (r.headers.get("content-type") ?? "").match(/charset=["']?([\w-]+)/i)?.[1] ?? cabeca.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "utf-8";
+function decifrar(r: Resposta) {
+  const cabeca = new TextDecoder("latin1").decode(r.corpo.subarray(0, 2048));
+  const nome = (r.h.get("content-type") ?? "").match(/charset=["']?([\w-]+)/i)?.[1] ?? cabeca.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "utf-8";
   let d: TextDecoder;
   try { d = new TextDecoder(nome); } catch { d = new TextDecoder(); }
-  return { texto: d.decode(tudo), cortado };
+  return d.decode(r.corpo);
 }
 
 // ---------- Avaliação ----------
@@ -111,7 +213,7 @@ type Estado = "bem" | "aviso" | "falha";
 type Ponto = { area: "design" | "seo" | "seguranca"; peso: number; estado: Estado; titulo: string; texto: string; corrigir?: string };
 
 async function avaliar(alvo: URL) {
-  const vistos = new Map<string, Promise<boolean>>();
+  const vistos: Vistos = new Map();
   const pontos: Ponto[] = [];
   const ponto = (area: Ponto["area"], peso: number, estado: Estado, titulo: string, texto: string, corrigir?: string) =>
     pontos.push({ area, peso, estado, titulo, texto, ...(estado === "bem" ? {} : { corrigir }) });
@@ -139,8 +241,11 @@ async function avaliar(alvo: URL) {
   if (pag.estado >= 400) throw new Aviso(`Essa página respondeu com o erro ${pag.estado}. Experimente o endereço da página inicial.`);
   if (!/html/i.test(h.get("content-type") ?? "html") || !/<\w+/.test(html)) throw new Aviso("Esse endereço não é uma página de um site.");
 
-  const doc = parse(html, { comment: false, blockTextElements: { script: true, style: true, noscript: false } });
-  const todos = (s: string) => doc.querySelectorAll(s);
+  // deno-lint-ignore no-explicit-any
+  const doc: any = parseHTML(html).document;
+  const visivel = textoVisivel(doc);
+  // deno-lint-ignore no-explicit-any
+  const todos = (s: string): any[] => [...doc.querySelectorAll(s)];
   const attr = (s: string, a: string) => (doc.querySelector(s)?.getAttribute(a) ?? "").trim();
   const meta = (n: string) => {
     const m = todos("meta").find((e) => (e.getAttribute("name") ?? e.getAttribute("property") ?? "").toLowerCase() === n);
@@ -159,11 +264,9 @@ async function avaliar(alvo: URL) {
     httpsOk ? (async () => {
       let u = new URL(`http://${final.hostname}/`);
       for (let i = 0; i < 4; i++) {
-        if (!await confirmar(u, vistos)) return null;
-        const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(5_000), headers: { "User-Agent": AGENTE } });
-        await r.body?.cancel();
-        const l = r.headers.get("location");
-        if (!(r.status >= 300 && r.status < 400 && l)) return false;
+        const r = await pedir(u, vistos, 1_000, AbortSignal.timeout(5_000));
+        const l = r.h.get("location");
+        if (!(r.estado >= 300 && r.estado < 400 && l)) return false;
         u = new URL(l, u);
         if (u.protocol === "https:") return true;
       }
@@ -175,11 +278,10 @@ async function avaliar(alvo: URL) {
     dns(dominio, "MX"), dns(dominio, "TXT"), dns(`_dmarc.${dominio}`, "TXT"),
     rel("icon").length ? true : abrir(new URL("/favicon.ico", base), vistos, 1_000, 4_000).then((r) => r.estado < 400 && !/html/i.test(r.h.get("content-type") ?? "")).catch(vazio),
   ]);
-  const estilos = [...css, ...todos("style").map((e) => e.text)].join("\n");
+  const estilos = [...css, ...todos("style").map((e) => e.textContent ?? "")].join("\n").slice(0, 2_000_000);
+  const { regras, medias } = lerCss(estilos);
   const estilosLidos = folhas.length === 0 || css.some((c) => c.length > 0);
 
-  const corpo = parse(doc.querySelector("body")?.innerHTML ?? html, { comment: false, blockTextElements: {} });
-  const visivel = corpo.textContent.replace(/\s+/g, " ").trim();
   const palavras = visivel ? visivel.split(" ").length : 0;
   // Sites que só se montam no browser: o HTML chega quase vazio e há coisas que não dá para avaliar.
   const montado = palavras < 40 && todos("script[src]").length > 0;
@@ -263,7 +365,7 @@ async function avaliar(alvo: URL) {
     palavras >= 200 ? ponto(O, 8, "bem", "Texto suficiente", `A página tem cerca de ${palavras} palavras.`)
       : ponto(O, 8, "aviso", "Pouco texto para o Google perceber", `A página tem cerca de ${palavras} palavras.`, "Explique o que faz, para quem, onde e quanto custa.");
   }
-  const mapa = /^\s*sitemap:/im.test(robotsTxt) || (!!mapaDireto && mapaDireto.estado < 400 && /<(urlset|sitemapindex)/i.test(mapaDireto.texto));
+  const mapa = /^[ \t]{0,20}sitemap:/im.test(robotsTxt) || (!!mapaDireto && mapaDireto.estado < 400 && /<(urlset|sitemapindex)/i.test(mapaDireto.texto));
   mapa ? ponto(O, 7, "bem", "Tem mapa do site", "Ajuda o Google a encontrar todas as páginas.")
     : ponto(O, 7, "aviso", "Não encontrámos o mapa do site", "O Google pode demorar mais a descobrir as páginas.", "Crie um sitemap.xml e indique-o no Google Search Console.");
   attr("html", "lang") ? ponto(O, 5, "bem", "Idioma indicado", `A página diz que está em «${attr("html", "lang").slice(0, 12)}».`)
@@ -285,26 +387,27 @@ async function avaliar(alvo: URL) {
     : ponto(D, 22, "falha", "Não está preparado para o telemóvel", "No telemóvel aparece tudo em ponto pequeno.", "Acrescente a etiqueta viewport e adapte a página a ecrãs pequenos.");
   if (/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0+)?\b/i.test(janela)) ponto(D, 6, "aviso", "Não deixa aumentar a página", "Quem vê mal não consegue fazer zoom.", "Retire user-scalable=no e maximum-scale da etiqueta viewport.");
   if (estilosLidos && estilos.length > 500) {
-    /@media[^{]*(width)|@container/i.test(estilos) ? ponto(D, 10, "bem", "Muda conforme o tamanho do ecrã", "Os estilos têm regras próprias para ecrãs diferentes.")
+    medias.some((m) => m.startsWith("@container") || m.includes("width")) ? ponto(D, 10, "bem", "Muda conforme o tamanho do ecrã", "Os estilos têm regras próprias para ecrãs diferentes.")
       : ponto(D, 10, "aviso", "Igual em todos os ecrãs", "Não vimos regras próprias para ecrãs pequenos.", "Adapte colunas, letras e botões a ecrãs com menos de 600 px.");
-    const letras = new Set([...estilos.matchAll(/@font-face\s*{[^}]*?font-family\s*:\s*["']?([^;"'}]+)/gi)].map((m) => m[1].trim().toLowerCase())
-      .filter((f) => !/icon|awesome|fallback|symbol|glyph|dashicons|swiper|slick|emoji|star|^fa[ -]|^fl-/.test(f)).map((f) => f.replace(/[\s_-]*(variable|var|bold|medium|regular|light|semibold|black|thin|italic|\d{3})\b/g, "").trim()));
+    const letras = new Set(regras.filter((r) => r.sel === "@font-face").map((r) => (r.corpo.split(";").find((d) => /^\s?font-family\s?:/i.test(d.trim())) ?? "").split(":").slice(1).join(":").replace(/["']/g, "").trim().toLowerCase().slice(0, 80))
+      .filter((f) => f && !/icon|awesome|fallback|symbol|glyph|dashicons|swiper|slick|emoji|star|^fa[ -]|^fl-/.test(f)).map((f) => f.replace(/[\s_-]*(variable|var|bold|medium|regular|light|semibold|black|thin|italic|\d{3})\b/g, "").trim()));
     letras.size <= 3 ? ponto(D, 8, "bem", "Poucos tipos de letra", letras.size ? letras.size === 1 ? "Só um: o conjunto fica coerente." : `São ${letras.size}: o conjunto fica coerente.` : "Usa as letras do próprio aparelho, que aparecem logo.")
       : ponto(D, 8, letras.size > 5 ? "falha" : "aviso", `Os estilos trazem ${letras.size} tipos de letra`, "Muitas letras diferentes dão um ar desarrumado e atrasam a página.", "Fique com duas: uma para títulos e outra para texto.");
-    const px = tamanhoTexto(estilos);
+    const px = tamanhoTexto(regras);
     if (px) px >= 16 ? ponto(D, 8, "bem", "Texto com bom tamanho", `A letra base tem ${px} px.`)
       : ponto(D, 8, px < 14 ? "falha" : "aviso", "A letra é pequena", `A letra base tem ${px} px.`, "Use pelo menos 16 px no texto corrido.");
   }
   if (!montado) {
-    const nomeDe = (e: ReturnType<typeof doc.querySelector>) => `${e?.textContent ?? ""} ${e?.getAttribute("aria-label") ?? ""} ${e?.getAttribute("title") ?? ""} ${e?.getAttribute("value") ?? ""}`.replace(/\s+/g, " ").trim();
-    const clicaveis = todos("a[href],button,input[type=submit]");
+    // deno-lint-ignore no-explicit-any
+    const nomeDe = (e: any) => `${e?.textContent ?? ""} ${e?.getAttribute("aria-label") ?? ""} ${e?.getAttribute("title") ?? ""} ${e?.getAttribute("value") ?? ""}`.replace(/\s+/g, " ").trim();
+    const clicaveis = todos("a[href],button,input[type=submit]").slice(0, 3_000);
     const ACAO = /\b(marcar?|marque|agend\w+|reserv\w+|compr\w+|encomend\w+|pedir|peça|solicit\w+|orçamento|contact\w+|contat\w+|fal(ar|e)|ligu?e?r?|experiment\w+|começ\w+|inscrev\w+|aderir|subscrev\w+|assin\w+|adicionar|carrinho|simul\w+|diagnóstico|book|buy|shop|get|start|try|contact|sign up|order|request|quote|reservar?|pide|empezar)\b/i;
     clicaveis.some((e) => ACAO.test(nomeDe(e))) ? ponto(D, 12, "bem", "Diz ao visitante o que fazer", "Há um botão ou link com uma ação clara.")
       : ponto(D, 12, "falha", "Não se percebe qual é o próximo passo", "Não encontrámos um botão com uma ação clara.", "Ponha um botão bem visível no topo, como «Marcar consulta» ou «Pedir orçamento».");
     const links = todos("a[href]").map((e) => e.getAttribute("href") ?? "");
     links.some((l) => /^(tel:|mailto:|sms:)|wa\.me|api\.whatsapp|contact|contat|contac|cdn-cgi\/l\/email/i.test(l)) || clicaveis.some((e) => /whatsapp|conta(c|ct)?to|contact|telefon/i.test(nomeDe(e))) ? ponto(D, 8, "bem", "Contacto à mão", "Há telefone, email, WhatsApp ou página de contactos.")
       : ponto(D, 8, "aviso", "Contacto difícil de encontrar", "Não vimos telefone, email nem WhatsApp em que se possa carregar.", "Ponha o telefone ou o WhatsApp como link no topo da página.");
-    const mudos = clicaveis.filter((e) => !nomeDe(e) && !e.querySelectorAll("img,svg,[aria-label]").some((i) => (i.getAttribute("alt") || i.getAttribute("aria-label") || i.querySelector("title")?.textContent))
+    const mudos = clicaveis.filter((e) => !nomeDe(e) && ![...e.querySelectorAll("img,svg,[aria-label]")].some((i) => (i.getAttribute("alt") || i.getAttribute("aria-label") || i.querySelector("title")?.textContent))
       && !e.getAttribute("aria-labelledby") && e.getAttribute("aria-hidden") !== "true").length;
     mudos ? ponto(D, 6, "aviso", `${mudos} ${mudos === 1 ? "botão ou link sem nome" : "botões ou links sem nome"}`, "Quem usa um leitor de ecrã não sabe para que servem.", "Dê-lhes um texto ou um aria-label.")
       : ponto(D, 6, "bem", "Botões e links com nome", "Todos dizem para que servem.");
@@ -313,7 +416,7 @@ async function avaliar(alvo: URL) {
       : ponto(D, 5, "bem", "Títulos por ordem", "A página lê-se por níveis.");
     const imgs = todos("img").filter((i) => !/^data:/.test(i.getAttribute("src") ?? "") || i.getAttribute("data-src"));
     if (imgs.length) {
-      const semAlt = imgs.filter((i) => i.getAttribute("alt") === undefined && i.getAttribute("aria-hidden") !== "true" && i.getAttribute("role") !== "presentation").length;
+      const semAlt = imgs.filter((i) => !i.hasAttribute("alt") && i.getAttribute("aria-hidden") !== "true" && i.getAttribute("role") !== "presentation").length;
       semAlt ? ponto(O, 7, semAlt > imgs.length / 2 ? "falha" : "aviso", `${semAlt} de ${imgs.length} imagens sem descrição`, "O Google e os leitores de ecrã não sabem o que mostram.", "Escreva uma descrição curta (texto alternativo) em cada imagem.")
         : ponto(O, 7, "bem", "Imagens com descrição", `${imgs.length === 1 ? "A imagem tem" : `As ${imgs.length} imagens têm`} texto alternativo.`);
       const semMedida = imgs.filter((i) => !(i.getAttribute("width") && i.getAttribute("height")) && !/aspect-ratio|height/i.test(i.getAttribute("style") ?? "")).length;
@@ -338,21 +441,38 @@ async function avaliar(alvo: URL) {
   };
 }
 
+// Texto que se vê, sem código nem estilos. Recusa páginas com etiquetas encaixadas sem fim.
+// deno-lint-ignore no-explicit-any
+function textoVisivel(doc: any) {
+  const partes: string[] = [];
+  // deno-lint-ignore no-explicit-any
+  const pilha: [any, number][] = [[doc, 0]];
+  while (pilha.length) {
+    const [no, fundo] = pilha.pop()!;
+    if (fundo > 400) throw new Aviso("O código dessa página está demasiado desarrumado para o conseguirmos ler.");
+    if (no.nodeType === 3) partes.push(no.nodeValue ?? "");
+    else if (!/^(script|style|noscript|template|head|title)$/i.test(no.nodeName)) {
+      for (let f = no.lastChild; f; f = f.previousSibling) pilha.push([f, fundo + 1]);
+    }
+  }
+  return partes.join(" ").replace(/\s+/g, " ").trim();
+}
+
 // robots.txt: só conta se o grupo do Googlebot (ou, na falta dele, o geral) fechar tudo.
 function bloqueiaTudo(txt: string) {
   const grupos: { quem: string[]; regras: string[] }[] = [];
   let aberto = false;
   for (const linha of txt.split(/\r?\n/)) {
-    const m = linha.replace(/#.*/, "").match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
-    if (!m) continue;
-    const campo = m[1].toLowerCase();
+    const k = linha.indexOf(":");
+    if (k < 0) continue;
+    const campo = linha.slice(0, k).trim().toLowerCase(), valor = linha.slice(k + 1).split("#")[0].trim();
     if (campo === "user-agent") {
       if (!aberto) grupos.push({ quem: [], regras: [] });
-      grupos.at(-1)!.quem.push(m[2].toLowerCase());
+      grupos.at(-1)!.quem.push(valor.toLowerCase());
       aberto = true;
     } else if (campo === "allow" || campo === "disallow") {
       aberto = false;
-      grupos.at(-1)?.regras.push(`${campo}:${m[2]}`);
+      grupos.at(-1)?.regras.push(`${campo}:${valor}`);
     }
   }
   const do_ = (q: string) => grupos.filter((g) => g.quem.includes(q)).flatMap((g) => g.regras);
@@ -360,15 +480,49 @@ function bloqueiaTudo(txt: string) {
   return regras.includes("disallow:/") && !regras.some((r) => /^allow:\/(\$|\*)?$/.test(r));
 }
 
+// Lê o CSS numa só passagem, chaveta a chaveta. Vem de sites alheios: expressões regulares sobre
+// o ficheiro inteiro podiam ser levadas a demorar minutos.
+type Regra = { sel: string; corpo: string; emMedia: boolean };
+function lerCss(css: string) {
+  const regras: Regra[] = [], medias: string[] = [], pilha: string[] = [];
+  let ini = 0, emMedia = 0;
+  for (let i = 0; i < css.length; i++) {
+    const c = css.charCodeAt(i);
+    if (c === 47 && css.charCodeAt(i + 1) === 42) { // comentário
+      const f = css.indexOf("*/", i + 2);
+      if (f < 0) break;
+      if (!css.slice(ini, i).trim()) ini = f + 2;
+      i = f + 1;
+    } else if (c === 59 && !pilha.length) ini = i + 1;
+    else if (c === 123) {
+      const sel = css.slice(Math.max(ini, i - 2_000), i).trim().toLowerCase();
+      if (sel.startsWith("@media")) emMedia++;
+      if (/^@(media|container)/.test(sel)) medias.push(sel);
+      pilha.push(sel);
+      if (pilha.length > 50) break;
+      ini = i + 1;
+    } else if (c === 125) {
+      const sel = pilha.pop();
+      if (sel === undefined) { ini = i + 1; continue; }
+      if (sel.startsWith("@media")) emMedia--;
+      else if (sel === "@font-face" || /(^|,)\s?(html|body|:root)\s?(,|$)/.test(sel)) regras.push({ sel, corpo: css.slice(ini, Math.min(i, ini + 4_000)), emMedia: emMedia > 0 });
+      ini = i + 1;
+    }
+  }
+  return { regras, medias };
+}
+
 // Tamanho da letra base, quando os estilos o dizem em px (ou em rem/%, se a raiz não for mexida).
-function tamanhoTexto(css: string) {
+function tamanhoTexto(regras: Regra[]) {
   const regra = (sel: string) => {
     let v = "";
-    const semMedia = css.replace(/@media[^{]*{(?:[^{}]*{[^{}]*})*[^{}]*}/g, "");
-    for (const m of semMedia.matchAll(/([^{}]+){([^{}]*)}/g)) {
-      if (!m[1].split(",").some((s) => s.trim() === sel)) continue;
-      const t = m[2].match(/(?:^|;)\s*font-size\s*:\s*([\d.]+)(px|rem|em|%)/i) ?? m[2].match(/(?:^|;)\s*font\s*:[^;]*?\s([\d.]+)(px|rem|em|%)/i);
-      if (t) v = `${t[1]}${t[2].toLowerCase()}`;
+    for (const r of regras) {
+      if (r.emMedia || !r.sel.split(",").some((x) => x.trim() === sel)) continue;
+      for (const d of r.corpo.split(";")) {
+        const k = d.indexOf(":"), nome = d.slice(0, k).trim().toLowerCase(), valor = d.slice(k + 1, k + 200).trim();
+        const t = nome === "font-size" ? valor.match(/^([\d.]{1,8})(px|rem|em|%)/i) : nome === "font" ? valor.match(/(?:^|\s)([\d.]{1,8})(px|rem|em|%)/i) : null;
+        if (t) v = `${t[1]}${t[2].toLowerCase()}`;
+      }
     }
     return v;
   };
