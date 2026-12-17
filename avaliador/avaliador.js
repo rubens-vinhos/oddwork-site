@@ -7,7 +7,7 @@
   var AREAS = Object.keys(NOMES);
   var $ = function (id) { return document.getElementById(id); };
   var form = $("av-form"), campo = $("av-site"), botao = form.querySelector("button"), painel = $("av-painel");
-  var ocupado = false, vezAtual = 0, semAspeto = false;
+  var ocupado = false, vezAtual = 0, semAspeto = false, graves = 0;
 
   function el(tag, classe, texto) {
     var e = document.createElement(tag);
@@ -32,6 +32,33 @@
     $("av-espera").hidden = false;
   }
 
+  function fraseGrave() { return !graves ? "" : graves === 1 ? "Tem 1 falha de segurança grave. " : "Tem " + graves + " falhas de segurança graves. "; }
+  function minuscula(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+
+  // O que um atacante consegue com as falhas encontradas: primeiro o que dá para fazer já.
+  function mostrarPerigo(r) {
+    var l = r.pontos.filter(function (p) { return p.ataque && p.estado !== "bem"; }).sort(function (a, b) { return !!b.grave - !!a.grave || b.perde - a.perde; });
+    var graves = l.filter(function (p) { return p.grave; }), caixa = $("av-perigo"), lista = $("av-perigo-lista");
+    caixa.hidden = !l.length;
+    caixa.dataset.grave = graves.length ? "sim" : "nao";
+    $("av-perigo-titulo").textContent = graves.length ? "O que um hacker já pode fazer" : "O que ajuda um hacker";
+    $("av-perigo-frase").textContent = graves.length
+      ? (graves.length === 1 ? "Encontrámos 1 falha grave em " : "Encontrámos " + graves.length + " falhas graves em ") + r.site.endereco + ", à vista de qualquer pessoa."
+      : "Não vimos nenhuma falha grave à vista em " + r.site.endereco + ", mas isto facilita um ataque.";
+    lista.textContent = "";
+    (graves.length ? graves : l.slice(0, 3)).forEach(function (p) {
+      var li = el("li");
+      li.appendChild(el("strong", "", p.ataque));
+      li.appendChild(el("span", "", "Porquê: " + minuscula(p.titulo) + "."));
+      if (p.corrigir) li.appendChild(el("span", "", "Como corrigir: " + minuscula(p.corrigir)));
+      lista.appendChild(li);
+    });
+    var resto = graves.length ? l.length - graves.length : l.length - Math.min(3, l.length);
+    $("av-perigo-resto").hidden = !resto;
+    $("av-perigo-resto").textContent = (resto === 1 ? "Há mais 1 ponto que ajuda" : "Há mais " + resto + " pontos que ajudam") + " um ataque. Veja em Segurança, mais abaixo.";
+    return graves.length;
+  }
+
   function ponto(p, aberto) {
     var d = el("details", "av-ponto"), s = el("summary"), m = el("span", "av-marca");
     d.open = aberto;
@@ -41,6 +68,12 @@
     s.appendChild(m);
     var t = el("span", "", p.titulo);
     t.prepend(el("span", "av-sr", p.estado === "falha" ? "Por corrigir: " : "A melhorar: "));
+    if (p.ataque) {
+      var h = el("span", "av-ataque");
+      h.appendChild(el("b", "", "Um hacker pode: "));
+      h.appendChild(document.createTextNode(minuscula(p.ataque)));
+      t.appendChild(h);
+    }
     s.appendChild(t);
     if (Math.round(p.perde) >= 1) s.appendChild(el("span", "av-perde", "−" + Math.round(p.perde)));
     d.appendChild(s);
@@ -144,7 +177,7 @@
   function mostrarAreas(r, aspetoPronto) {
     var caixa = $("av-areas");
     caixa.textContent = "";
-    AREAS.forEach(function (a) {
+    (graves ? ["seguranca", "design", "seo"] : AREAS).forEach(function (a) {
       var s;
       if (a === "design" && !aspetoPronto) {
         s = el("section", "av-area");
@@ -167,12 +200,14 @@
     var total = $("av-total");
     total.textContent = r.site.endereco;
     total.hidden = $("av-frase").hidden = false;
-    $("av-frase").textContent = "Falta ver o aspeto da página. Mais alguns segundos.";
     encher("design", null, "a ver…");
     encher("seo", r.notas.seo);
     encher("seguranca", r.notas.seguranca);
     $("av-incompleto").hidden = !r.incompleto;
     $("av-sem-aspeto").hidden = true;
+    graves = mostrarPerigo(r);
+    $("av-frase").textContent = fraseGrave() + "Falta ver o aspeto da página. Mais alguns segundos.";
+    $("av-frase").dataset.grave = graves ? "sim" : "nao";
     mostrarAreas(r, false);
     $("av-resultado").hidden = false;
     $("av-whats").parentNode.hidden = true;
@@ -190,12 +225,12 @@
     total.appendChild(n);
     total.appendChild(document.createTextNode(r.site.endereco));
     var pior = AREAS.slice().sort(function (x, y) { return r.notas[x] - r.notas[y]; })[0];
-    $("av-frase").textContent = r.notas[pior] >= 90 ? "Está em muito boa forma nas três áreas." : "O que mais puxa a nota para baixo: " + { design: "design", seo: "SEO", seguranca: "segurança" }[pior] + ".";
+    $("av-frase").textContent = graves ? fraseGrave() : r.notas[pior] >= 90 ? "Está em muito boa forma nas três áreas." : "O que mais puxa a nota para baixo: " + { design: "design", seo: "SEO", seguranca: "segurança" }[pior] + ".";
     encher("design", r.notas.design);
     $("av-sem-aspeto").hidden = !!a;
     mostrarAreas(r, true);
     $("av-whats").href = "https://wa.me/" + (window.ODDWORK || {}).whatsapp + "?text=" + encodeURIComponent(
-      "Olá! Avaliei o site " + r.site.endereco + " e teve " + media + " em 100 (design " + r.notas.design + ", SEO " + r.notas.seo + ", segurança " + r.notas.seguranca + "). O que vale a pena corrigir primeiro?");
+      "Olá! Avaliei o site " + r.site.endereco + " e teve " + media + " em 100 (design " + r.notas.design + ", SEO " + r.notas.seo + ", segurança " + r.notas.seguranca + ")" + (graves ? (graves === 1 ? ", com 1 falha grave" : ", com " + graves + " falhas graves") + " de segurança" : "") + ". O que vale a pena corrigir primeiro?");
     $("av-whats").parentNode.hidden = false;
   }
 

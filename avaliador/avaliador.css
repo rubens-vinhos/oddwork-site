@@ -57,11 +57,24 @@
 .av-total strong { display: block; font-size: 5.2rem; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .av-total strong small { font-size: 1.2rem; font-weight: 500; letter-spacing: 0; color: var(--noite-suave); margin-left: .4rem; }
 .av-frase { margin-top: .5rem; color: #CDD3E1; }
+.av-frase[data-grave="sim"] { color: var(--falha); font-weight: 600; }
 .av-notas { margin-top: 1.6rem; }
 .av-notas li { display: flex; justify-content: space-between; align-items: baseline; padding: .75rem 0; border-top: 1px solid rgba(255,255,255,.1); font-size: 1.1rem; }
 .av-notas li span { color: #fff; }
 .av-notas b small { font-size: .95rem; font-weight: 500; color: #B4BCCF; }
 .av-notas b { font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* O que um atacante pode fazer: a única superfície cheia da página, para ser lida primeiro */
+.av-perigo { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 1.5rem 3.5rem; margin-top: 3.5rem; padding: 2.6rem; border-radius: 1.4rem; background: #B3261E; color: #fff; }
+.av-perigo[data-grave="nao"] { background: rgba(255,176,103,.13); }
+.av-perigo h2 { font: 600 clamp(1.9rem, 3.4vw, 2.6rem)/1.06 var(--titulos); letter-spacing: -.03em; text-wrap: balance; }
+.av-perigo header p { margin-top: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.av-perigo li + li { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.28); }
+.av-perigo li strong { display: block; max-width: 46ch; margin-bottom: .6rem; font: 600 1.3rem/1.35 var(--titulos); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.av-perigo li span { display: block; max-width: 62ch; margin-top: .2rem; font-size: .98rem; line-height: 1.5; overflow-wrap: anywhere; }
+.av-perigo { grid-template-rows: auto 1fr; }
+.av-perigo header { grid-row: span 2; }
+.av-perigo__resto { grid-column: 2; }
 
 /* Pontos por área */
 .av-aviso { max-width: 44rem; margin: 3rem auto 0; text-align: center; color: var(--aviso); }
@@ -82,6 +95,8 @@
 .av-marca i { color: var(--noite); font-style: normal; }
 .av-ponto p { padding: 0 0 .7rem 2.05rem; color: #CDD3E1; font-size: .98rem; line-height: 1.55; overflow-wrap: anywhere; }
 .av-ponto p b { color: #fff; }
+.av-ataque { display: block; margin-top: .3rem; color: #CDD3E1; font-weight: 400; font-size: .98rem; line-height: 1.5; overflow-wrap: anywhere; }
+.av-ataque b { color: var(--falha); font-weight: 600; }
 .av-bons { border-top: 1px solid rgba(255,255,255,.1); }
 .av-bons > summary { color: var(--bem); }
 .av-bons li { padding: 0 0 .8rem 0; }
@@ -98,6 +113,9 @@
 
 @media (max-width: 860px) {
   .av-areas { grid-template-columns: 1fr; }
+  .av-perigo { grid-template-columns: minmax(0, 1fr); padding: 1.7rem 1.4rem; margin-top: 2.4rem; }
+  .av-perigo__resto { grid-column: 1; }
+  .av-perigo header { grid-row: auto; }
   .av-painel { margin-top: 2.4rem; }
   .av-lado { grid-template-columns: minmax(0, 24rem); gap: 1.8rem; }
   .av-simbolo { max-width: 13rem; margin: 0 auto; }

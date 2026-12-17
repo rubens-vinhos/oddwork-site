@@ -212,7 +212,7 @@ function decifrar(r: Resposta) {
 
 // ---------- Avaliação ----------
 type Estado = "bem" | "aviso" | "falha";
-type Ponto = { area: "design" | "seo" | "seguranca"; peso: number; estado: Estado; titulo: string; texto: string; corrigir?: string; valor: number; presenca?: boolean; perde?: number };
+type Ponto = { area: "design" | "seo" | "seguranca"; peso: number; estado: Estado; titulo: string; texto: string; corrigir?: string; valor: number; presenca?: boolean; perde?: number; ataque?: string; grave?: boolean };
 
 const VALOR: Record<Estado, number> = { bem: 1, aviso: 0.4, falha: 0 };
 
@@ -249,8 +249,8 @@ async function idade(d: string): Promise<{ anos: number; desde: string } | null>
 async function avaliar(alvo: URL) {
   const vistos: Vistos = new Map();
   const pontos: Ponto[] = [];
-  const ponto = (area: Ponto["area"], peso: number, estado: Estado, titulo: string, texto: string, corrigir?: string) =>
-    pontos.push({ area, peso, estado, titulo, texto, valor: VALOR[estado], ...(estado === "bem" ? {} : { corrigir }) });
+  const ponto = (area: Ponto["area"], peso: number, estado: Estado, titulo: string, texto: string, corrigir?: string, ataque?: string, grave = false) =>
+    pontos.push({ area, peso, estado, titulo, texto, valor: VALOR[estado], ...(estado === "bem" ? {} : { corrigir, ataque, grave }) });
   // Sinais de presença na internet: valor de 0 a 1.
   const presenca = (peso: number, valor: number, titulo: string, texto: string, corrigir: string) => {
     const estado: Estado = valor >= 0.75 ? "bem" : valor >= 0.35 ? "aviso" : "falha";
@@ -336,55 +336,57 @@ async function avaliar(alvo: URL) {
   // ----- Segurança -----
   const S = "seguranca" as const;
   if (httpsOk) ponto(S, 25, "bem", "Ligação segura (cadeado)", "O site abre em https com um certificado válido.");
-  else ponto(S, 25, "falha", "O site não tem ligação segura", "O browser mostra «Não seguro» e o que os clientes escrevem pode ser lido pelo caminho.", "Ative um certificado SSL no alojamento. Quase todos oferecem um gratuito.");
+  else ponto(S, 25, "falha", "O site não tem ligação segura", "O browser mostra «Não seguro» e os dados seguem em texto aberto.", "Ative um certificado SSL no alojamento. Quase todos oferecem um gratuito.", "Numa rede Wi-Fi partilhada, ler tudo o que os seus clientes escrevem no site, palavras-passe incluídas, e trocar o que eles veem, como um número de telefone ou um IBAN.", true);
   if (httpsOk && paraSeguro !== null) {
     paraSeguro ? ponto(S, 10, "bem", "Passa sempre para a versão segura", "Quem escreve o endereço sem https é reencaminhado.")
-      : ponto(S, 10, "falha", "A versão sem cadeado continua aberta", "Quem entra por http fica numa ligação sem proteção.", "Ative o reencaminhamento automático de http para https no alojamento.");
+      : ponto(S, 10, "falha", "A versão sem cadeado continua aberta", "Quem entra por http fica numa ligação sem proteção.", "Ative o reencaminhamento automático de http para https no alojamento.", "Numa rede Wi-Fi partilhada, apanhar quem entra pela versão sem cadeado, ler o que essa pessoa escreve e mostrar-lhe uma página alterada.", true);
   }
   if (httpsOk && paraSeguro !== false) {
     const idade = Number((h.get("strict-transport-security") ?? "").match(/max-age="?(\d+)/i)?.[1] ?? 0);
     idade >= 15_552_000 ? ponto(S, 8, "bem", "Obriga o browser a usar a ligação segura", "O cabeçalho HSTS está ativo.")
-      : ponto(S, 8, "aviso", idade ? "Ligação segura obrigatória por pouco tempo" : "O browser não é obrigado a usar a ligação segura", "Numa rede Wi-Fi pública, alguém pode tentar desviar a primeira visita para a versão sem cadeado.", "Acrescente o cabeçalho Strict-Transport-Security com um prazo de pelo menos 6 meses.");
+      : ponto(S, 8, "aviso", idade ? "Ligação segura obrigatória por pouco tempo" : "O browser não é obrigado a usar a ligação segura", "O cabeçalho HSTS não está ativo ou dura pouco.", "Acrescente o cabeçalho Strict-Transport-Security com um prazo de pelo menos 6 meses.", "Numa rede Wi-Fi partilhada, desviar um cliente para uma cópia sem cadeado e ver o que ele lá escreve.");
   }
   const csp = h.get("content-security-policy") ?? attr('meta[http-equiv="Content-Security-Policy"]', "content");
   csp ? ponto(S, 8, "bem", "Limita o código que pode correr na página", "Tem uma política de segurança de conteúdo (CSP).")
-    : ponto(S, 8, "aviso", "Não limita o código que corre na página", "Se alguém conseguir meter código no site, nada o trava.", "Defina um cabeçalho Content-Security-Policy com as origens que o site usa mesmo.");
+    : ponto(S, 8, "aviso", "Não limita o código que corre na página", "Não há uma política de segurança de conteúdo (CSP).", "Defina um cabeçalho Content-Security-Policy com as origens que o site usa mesmo.", "Se encontrar uma falha que deixe meter código no site, usá-lo sem travão: copiar o que os clientes escrevem ou mandá-los para outra página.");
   /frame-ancestors/i.test(h.get("content-security-policy") ?? "") || /deny|sameorigin/i.test(h.get("x-frame-options") ?? "")
     ? ponto(S, 7, "bem", "Não pode ser metido dentro de outro site", "Está protegido contra cliques enganadores.")
-    : ponto(S, 7, "aviso", "Outro site pode mostrar o seu por dentro", "Serve para enganar pessoas e levá-las a clicar onde não querem.", "Acrescente o cabeçalho X-Frame-Options: SAMEORIGIN.");
+    : ponto(S, 7, "aviso", "Outro site pode mostrar o seu por dentro", "Nada impede que o site seja aberto dentro de uma página alheia.", "Acrescente o cabeçalho X-Frame-Options: SAMEORIGIN.", "Pôr o seu site, invisível, por cima de uma página dele, para os seus clientes clicarem em botões sem darem por isso.");
   /nosniff/i.test(h.get("x-content-type-options") ?? "")
     ? ponto(S, 5, "bem", "Ficheiros lidos só como aquilo que são", "O cabeçalho nosniff está ativo.")
-    : ponto(S, 5, "aviso", "O browser adivinha o tipo dos ficheiros", "Um ficheiro enviado para o site pode acabar por correr como código.", "Acrescente o cabeçalho X-Content-Type-Options: nosniff.");
+    : ponto(S, 5, "aviso", "O browser adivinha o tipo dos ficheiros", "Falta o cabeçalho nosniff.", "Acrescente o cabeçalho X-Content-Type-Options: nosniff.", "Se o site aceitar ficheiros, disfarçar código de ficheiro normal e pô-lo a correr no browser de quem visita.");
   if (httpsOk) {
     const misto = todos("script[src],img[src],iframe[src],source[src],video[src],audio[src]").map((e) => e.getAttribute("src") ?? "")
       .concat(rel("stylesheet").map((e) => e.getAttribute("href") ?? "")).filter((u) => /^http:\/\//i.test(u.trim())).length;
-    misto ? ponto(S, 10, "falha", `${misto} ${misto === 1 ? "ficheiro pedido" : "ficheiros pedidos"} sem ligação segura`, "O browser pode bloquear estes ficheiros ou tirar o cadeado.", "Troque http:// por https:// nos endereços de imagens, estilos e scripts.")
+    misto ? ponto(S, 10, "falha", `${misto} ${misto === 1 ? "ficheiro pedido" : "ficheiros pedidos"} sem ligação segura`, "O browser pode bloquear estes ficheiros ou tirar o cadeado.", "Troque http:// por https:// nos endereços de imagens, estilos e scripts.", "Numa rede Wi-Fi partilhada, ver que ficheiros são pedidos e, se o browser não os bloquear, trocá-los por outros.")
       : ponto(S, 10, "bem", "Tudo carregado com ligação segura", "Não há ficheiros pedidos por http.");
   }
   const formularios = todos("form").filter((f) => /^http:\/\//i.test((f.getAttribute("action") ?? "").trim())).length;
-  if (formularios) ponto(S, 12, "falha", "Há um formulário que envia dados sem proteção", "O que o cliente escreve segue em texto aberto.", "Mude o destino do formulário para um endereço https.");
+  if (formularios) ponto(S, 12, "falha", "Há um formulário que envia dados sem proteção", "Os dados do formulário seguem em texto aberto.", "Mude o destino do formulário para um endereço https.", "Numa rede Wi-Fi partilhada, ler tudo o que os clientes escrevem nesse formulário.", true);
   const cookies = h.getSetCookie().filter((c) => /^[^=]*(sess|auth|token|login|sid|jwt)/i.test(c));
   if (cookies.length && httpsOk) {
     const maus = cookies.filter((c) => !/;\s*secure/i.test(c)).length;
-    maus ? ponto(S, 6, "aviso", `${maus} ${maus === 1 ? "cookie de sessão" : "cookies de sessão"} sem proteção`, "Podem seguir por uma ligação sem cadeado.", "Marque os cookies como Secure, e como HttpOnly os que guardam a sessão.")
+    maus ? ponto(S, 6, "aviso", `${maus} ${maus === 1 ? "cookie de sessão" : "cookies de sessão"} sem proteção`, "Podem seguir por uma ligação sem cadeado.", "Marque os cookies como Secure, e como HttpOnly os que guardam a sessão.", "Se um cliente passar por uma ligação sem cadeado, copiar-lhe a sessão e entrar na conta dele sem palavra-passe.")
       : ponto(S, 6, "bem", "Cookies protegidos", "Só viajam por ligação segura.");
   }
   const versao = [h.get("server"), h.get("x-powered-by"), h.get("x-aspnet-version"), meta("generator")].filter((v): v is string => !!v && /\d+\.\d+/.test(v));
-  versao.length ? ponto(S, 6, "aviso", "Mostra a versão do programa que usa", `Qualquer pessoa vê «${versao[0].slice(0, 60)}» e pode procurar falhas conhecidas dessa versão.`, "Esconda a versão nas definições do servidor ou do WordPress e mantenha tudo atualizado.")
+  versao.length ? ponto(S, 6, "aviso", "Mostra a versão do programa que usa", `Qualquer pessoa vê «${versao[0].slice(0, 60)}».`, "Esconda a versão nas definições do servidor ou do WordPress e mantenha tudo atualizado.", "Procurar na internet as falhas já conhecidas dessa versão e experimentá-las no seu site.")
     : ponto(S, 6, "bem", "Não revela a versão dos programas", "Não encontrámos números de versão à vista.");
   const jq = todos("script[src]").map((e) => (e.getAttribute("src") ?? "").match(/jquery(?:\.min|\.slim|\.slim\.min)?\.js\?ver=(\d+)\.(\d+)|jquery[-@/](\d+)\.(\d+)(?:\.\d+)?(?:\/|\.min|\.slim|\.js|$)/i)).find(Boolean);
   if (jq) {
     const [M, m] = [Number(jq[1] ?? jq[3]), Number(jq[2] ?? jq[4])];
-    M < 3 || (M === 3 && m < 5) ? ponto(S, 10, "falha", `Usa uma versão antiga do jQuery (${M}.${m})`, "As versões anteriores à 3.5 têm falhas públicas que permitem meter código na página.", "Atualize o jQuery para a 3.5 ou mais recente, ou atualize o tema e os plugins.")
+    M < 3 || (M === 3 && m < 5) ? ponto(S, 10, "falha", `Usa uma versão antiga do jQuery (${M}.${m})`, "As versões anteriores à 3.5 têm falhas públicas que permitem meter código na página.", "Atualize o jQuery para a 3.5 ou mais recente, ou atualize o tema e os plugins.", "Experimentar falhas que já são públicas para meter código dele na sua página e, se resultar, copiar o que os clientes escrevem.")
       : ponto(S, 6, "bem", "Versão do jQuery sem as falhas antigas", `Usa a ${M}.${m}.`);
   }
   if (mx?.some((m) => !/^\d+\s+\.$/.test(m.trim()))) {
+    // Sem DMARC, o ponto do DMARC já conta esta história; com o DMARC a travar, o SPF em falta deixa de ser grave.
+    const spfGrave = !dmarc || dmarc.some((t) => /^v=dmarc1/i.test(t) && /;\s*p\s*=\s*none/i.test(t));
     if (spf) spf.some((t) => /^v=spf1/i.test(t)) ? ponto(S, 5, "bem", "Diz quem pode enviar emails em seu nome", `O registo SPF de ${dominio} existe.`)
-      : ponto(S, 5, "falha", "Qualquer servidor pode enviar emails em seu nome", `Falta o registo SPF em ${dominio}.`, "Acrescente no DNS o registo SPF que o seu serviço de email indica.");
+      : ponto(S, 5, "falha", "Qualquer servidor pode enviar emails em seu nome", `Falta o registo SPF em ${dominio}.`, "Acrescente no DNS o registo SPF que o seu serviço de email indica.", `Enviar emails em nome de ${dominio} a partir de qualquer servidor, sem que quem os recebe tenha como confirmar que são falsos.`, spfGrave);
     if (dmarc) {
       const p = dmarc.find((t) => /^v=dmarc1/i.test(t))?.match(/;\s*p\s*=\s*(\w+)/i)?.[1]?.toLowerCase();
       p === "reject" || p === "quarantine" ? ponto(S, 8, "bem", "Emails falsos em seu nome são travados", `O DMARC de ${dominio} está ativo.`)
-        : ponto(S, 8, p ? "aviso" : "falha", p ? "Emails falsos são vistos, mas não travados" : "É fácil imitar o seu email", p ? "O DMARC existe, mas só observa." : `Alguém pode enviar uma fatura falsa que parece vir de ${dominio}.`, p ? "Quando os emails legítimos estiverem todos certos, mude o DMARC para quarantine." : "Crie um registo DMARC no DNS. Comece com p=none para ver quem envia e depois suba para quarantine.");
+        : ponto(S, 8, p ? "aviso" : "falha", p ? "Emails falsos são vistos, mas não travados" : "É fácil imitar o seu email", p ? "O DMARC existe, mas só observa: não pede a ninguém que trave os emails falsos." : `Falta o registo DMARC em ${dominio}.`, p ? "Quando os emails legítimos estiverem todos certos, mude o DMARC para quarantine." : "Crie um registo DMARC no DNS. Comece com p=none para ver quem envia e depois suba para quarantine.", `Mandar aos seus clientes uma fatura com o IBAN dele e o remetente @${dominio}.`, true);
     }
   }
 

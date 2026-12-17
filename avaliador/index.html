@@ -35,7 +35,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/assets/chuva.css?v=1">
-  <link rel="stylesheet" href="/avaliador/avaliador.css?v=2">
+  <link rel="stylesheet" href="/avaliador/avaliador.css?v=3">
 </head>
 <body class="lp lp-avaliador">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -126,6 +126,14 @@
       </section>
 
       <div id="av-resultado" hidden>
+        <section class="av-perigo" id="av-perigo" aria-labelledby="av-perigo-titulo" hidden>
+          <header>
+            <h2 id="av-perigo-titulo"></h2>
+            <p id="av-perigo-frase"></p>
+          </header>
+          <ul id="av-perigo-lista"></ul>
+          <p class="av-perigo__resto" id="av-perigo-resto" hidden></p>
+        </section>
         <p class="av-aviso" id="av-incompleto" hidden>Este site só se monta depois de correr código, por isso alguns pontos ficaram por avaliar.</p>
         <p class="av-aviso" id="av-sem-aspeto" hidden>Desta vez não conseguimos avaliar o aspeto da página. O design conta só com o código e fica, no máximo, em 80.</p>
         <div class="av-areas" id="av-areas"></div>
@@ -140,7 +148,7 @@
         <h2>Como avaliamos</h2>
         <p><b>Design:</b> uma inteligência artificial olha para a imagem da página e avalia clareza, leitura, coerência e cuidado. Juntamos o que o código mostra: telemóvel, botões, letras e contactos.</p>
         <p><b>SEO:</b> um terço da nota é a preparação da página. O resto é a presença na internet: quantas páginas tem, se é um site conhecido e há quantos anos existe. O Google não divulga a posição de cada site, por isso é uma estimativa.</p>
-        <p><b>Segurança:</b> vemos as proteções que estão à vista. Não tentamos entrar em lado nenhum, e a nota não substitui uma auditoria completa.</p>
+        <p><b>Segurança:</b> vemos as proteções que estão à vista. Não tentamos entrar em lado nenhum: dizemos o que cada falha permite, não que alguém já a usou. A nota não substitui uma auditoria completa.</p>
         <p>Não guardamos o endereço. Para fazer a avaliação, ele é consultado em serviços externos: Google (DNS e inteligência artificial), Tranco, Internet Archive e Microlink, que tira a fotografia a pedido do seu browser.</p>
       </section>
     </main>
@@ -166,6 +174,6 @@
   <script src="/config.js"></script>
   <script src="/anuncios.js"></script>
   <script src="/rastreio.js"></script>
-  <script src="/avaliador/avaliador.js?v=2"></script>
+  <script src="/avaliador/avaliador.js?v=3"></script>
 </body>
 </html>
