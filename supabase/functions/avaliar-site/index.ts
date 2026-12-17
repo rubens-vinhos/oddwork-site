@@ -1,10 +1,12 @@
 // Avaliador de sites (/avaliador/): lê a página inicial de um site e dá notas a design, SEO e segurança.
 // Publicada no projeto Supabase "theodd-news" (xywgqvwuhlgfuzeypbqd). Função pública, sem login (Verify JWT desligado).
 // Só faz o que um visitante normal faz: abre a página, os estilos, o robots.txt, o sitemap e consulta o DNS.
+// As versões dos programas que o site mostra são comparadas com listas públicas de falhas (ver publico.ts).
 // A presença no Google é estimada com dados públicos: lista Tranco (popularidade) e Internet Archive (idade).
 // Com { imagem } no pedido, olha para a imagem da página e avalia o aspeto com o Gemini (segredo GEMINI_API_KEY).
 // Não procura ficheiros escondidos, não testa palavras-passe nem tenta entrar em lado nenhum. Não guarda nada.
 import { parseHTML } from "npm:linkedom@0.18.12"; // leitura linear, mesmo com HTML feito para a bloquear
+import { certificado, chavesExpostas, falhasConhecidas, naListaNegra, programas, terceiros } from "./publico.ts";
 
 const ORIGENS = ["https://theoddwork.com"];
 const AGENTE = "Mozilla/5.0 (compatible; OddworkAvaliador/1.0; +https://theoddwork.com/avaliador/)";
@@ -303,10 +305,16 @@ async function avaliar(alvo: URL) {
     .filter((u): u is URL => !!u && /^https?:$/.test(u.protocol)).slice(0, 6);
   const dominio = final.hostname.replace(/^www\./, "");
   const vazio = () => null;
+  const morada = (v: string) => { try { const u = new URL(v, final); return /^https?:$/.test(u.protocol) ? u : null; } catch { return null; } };
+  const codigos = todos("script[src]").slice(0, 200).map((e) => ({ url: morada(e.getAttribute("src") ?? ""), integridade: !!e.getAttribute("integrity") }))
+    .filter((c): c is { url: URL; integridade: boolean } => !!c.url);
 
   // 2. O resto em paralelo, para demorar poucos segundos.
   const principal = dominioPrincipal(dominio);
-  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, vida] = await Promise.all([
+  const proprios = codigos.filter((c) => dominioPrincipal(c.url.hostname) === principal).slice(0, 6);
+  const usados = programas(html, todos("meta").filter((e) => /^generator$/i.test(e.getAttribute("name") ?? "")).map((e) => (e.getAttribute("content") ?? "").slice(0, 200)),
+    [...codigos.map((c) => c.url.href), ...rel("stylesheet").slice(0, 200).map((e) => morada(e.getAttribute("href") ?? "")?.href ?? "")]);
+  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, vida, js, vereditos, perigoso, prazo] = await Promise.all([
     httpsOk ? (async () => {
       let u = new URL(`http://${final.hostname}/`);
       for (let i = 0; i < 4; i++) {
@@ -324,6 +332,9 @@ async function avaliar(alvo: URL) {
     dns(dominio, "MX"), dns(dominio, "TXT"), dns(`_dmarc.${dominio}`, "TXT"),
     rel("icon").length ? true : abrir(new URL("/favicon.ico", base), vistos, 1_000, 4_000).then((r) => r.estado < 400 && !/html/i.test(r.h.get("content-type") ?? "")).catch(vazio),
     popularidade(principal), idade(principal),
+    Promise.all(proprios.map((c) => abrir(c.url, vistos, 900_000, 5_000).then((r) => (r.estado < 400 ? r.texto : "")).catch(() => ""))),
+    falhasConhecidas(usados), naListaNegra(final.hostname),
+    httpsOk ? confirmar(new URL(`https://${final.hostname}/`), vistos).then((ips) => (ips ? certificado(ips[0], final.hostname) : null)) : null,
   ]);
   const estilos = [...css, ...todos("style").map((e) => e.textContent ?? "")].join("\n").slice(0, 2_000_000);
   const { regras, medias } = lerCss(estilos);
@@ -371,7 +382,7 @@ async function avaliar(alvo: URL) {
   }
   const versao = [h.get("server"), h.get("x-powered-by"), h.get("x-aspnet-version"), meta("generator")].filter((v): v is string => !!v && /\d+\.\d+/.test(v));
   versao.length ? ponto(S, 6, "aviso", "Mostra a versão do programa que usa", `Qualquer pessoa vê «${versao[0].slice(0, 60)}».`, "Esconda a versão nas definições do servidor ou do WordPress e mantenha tudo atualizado.", "Procurar na internet as falhas já conhecidas dessa versão e experimentá-las no seu site.")
-    : ponto(S, 6, "bem", "Não revela a versão dos programas", "Não encontrámos números de versão à vista.");
+    : !usados.length && ponto(S, 6, "bem", "Não revela a versão dos programas", "Não encontrámos números de versão à vista.");
   const jq = todos("script[src]").map((e) => (e.getAttribute("src") ?? "").match(/jquery(?:\.min|\.slim|\.slim\.min)?\.js\?ver=(\d+)\.(\d+)|jquery[-@/](\d+)\.(\d+)(?:\.\d+)?(?:\/|\.min|\.slim|\.js|$)/i)).find(Boolean);
   if (jq) {
     const [M, m] = [Number(jq[1] ?? jq[3]), Number(jq[2] ?? jq[4])];
@@ -387,6 +398,52 @@ async function avaliar(alvo: URL) {
       const p = dmarc.find((t) => /^v=dmarc1/i.test(t))?.match(/;\s*p\s*=\s*(\w+)/i)?.[1]?.toLowerCase();
       p === "reject" || p === "quarantine" ? ponto(S, 8, "bem", "Emails falsos em seu nome são travados", `O DMARC de ${dominio} está ativo.`)
         : ponto(S, 8, p ? "aviso" : "falha", p ? "Emails falsos são vistos, mas não travados" : "É fácil imitar o seu email", p ? "O DMARC existe, mas só observa: não pede a ninguém que trave os emails falsos." : `Falta o registo DMARC em ${dominio}.`, p ? "Quando os emails legítimos estiverem todos certos, mude o DMARC para quarantine." : "Crie um registo DMARC no DNS. Comece com p=none para ver quem envia e depois suba para quarantine.", `Mandar aos seus clientes uma fatura com o IBAN dele e o remetente @${dominio}.`, true);
+    }
+  }
+
+  // Pontos com peso 0 quando está tudo bem: mostram o que foi visto sem subir a nota de ninguém.
+  if (perigoso !== null) perigoso ? ponto(S, 30, "falha", "Está numa lista de sites perigosos", "O serviço de DNS seguro da Cloudflare bloqueia este endereço. Costuma acontecer quando um site foi atacado ou usado para burlas, mas também há enganos.", "Peça a quem gere o site para procurar código estranho e, depois de limpo, peça à Cloudflare para rever o bloqueio.", "Já pode estar a usar o seu site para enganar visitantes ou espalhar programas maliciosos.", true)
+    : ponto(S, 0, "bem", "Fora da lista de sites perigosos", "O serviço de DNS seguro da Cloudflare não bloqueia este endereço.");
+  if (prazo) {
+    const dias = Math.floor((prazo.ate.getTime() - Date.now()) / 86_400_000), total = (prazo.ate.getTime() - prazo.de.getTime()) / 86_400_000;
+    const quando = prazo.ate.toLocaleDateString("pt-PT", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Lisbon" });
+    // Os certificados de poucos dias renovam-se em cima da hora: aí, faltar pouco é normal.
+    total >= 40 && dias <= 10 ? ponto(S, 8, dias <= 3 ? "falha" : "aviso", dias < 1 ? "O cadeado está prestes a desaparecer" : `O cadeado pode desaparecer daqui a ${dias} ${dias === 1 ? "dia" : "dias"}`, `O certificado é válido até ${quando}. A renovação automática costuma acontecer bem antes disto.`, "Confirme com o alojamento se a renovação do certificado está a funcionar.", "Aproveitar os avisos de perigo do browser, se o prazo passar: quem se habitua a ignorá-los também ignora os de um site falso.")
+      : ponto(S, 0, "bem", "Certificado dentro do prazo", `É válido até ${quando}.`);
+  }
+  const chaves = chavesExpostas([html, ...js]);
+  chaves.length ? ponto(S, 30, "falha", chaves.length === 1 ? "Há uma chave secreta à vista no código" : `Há ${chaves.length} chaves secretas à vista no código`, `Parece dar acesso a: ${chaves.join(", ")}. Por segurança, não mostramos a chave nem onde está.`, "Anule já a chave no serviço a que pertence e crie outra, guardada no servidor. Apagá-la da página não chega.", `Usar a chave como se fosse sua e mexer nesse serviço: ${chaves.join(", ")}.`, true)
+    : ponto(S, 0, "bem", "Sem chaves secretas à vista", `Procurámos na página${js.some(Boolean) ? " e nos principais ficheiros de código" : ""}.`);
+  const maus = vereditos.filter((v) => v.falhas).sort((a, b) => Number(b.aberta) - Number(a.aberta) || Number(b.nivel === "alta") - Number(a.nivel === "alta") || b.falhas - a.falhas);
+  if (maus.length) {
+    const nome = (v: typeof maus[number]) => `${v.p.nome} ${v.p.versao}`;
+    const lista = maus.slice(0, 4).map(nome).join(", ") + (maus.length > 4 ? ` e mais ${maus.length - 4}` : "");
+    const grave = maus.some((v) => v.aberta || (v.p.tipo === "wordpress" && v.nivel === "alta"));
+    const soJs = maus.every((v) => v.p.tipo === "biblioteca");
+    ponto(S, soJs ? 8 : 14, grave || (!soJs && maus.some((v) => v.nivel === "alta")) ? "falha" : "aviso",
+      maus.length === 1 ? `Usa um programa com falhas já conhecidas (${maus[0].p.nome})` : `Usa ${maus.length} programas com falhas já conhecidas`,
+      `Pelas versões à vista: ${lista}. Vimos as versões, não experimentámos as falhas${soJs ? ", e nem todas se aplicam à sua página" : ""}.`,
+      soJs ? "Peça a quem fez o site para atualizar estas bibliotecas." : "Faça uma cópia de segurança e atualize tudo para a versão mais recente. Retire os plugins que já não usa.",
+      soJs ? "Experimentar falhas que já são públicas para meter código no browser de quem visita." : grave ? "Usar falhas que já são públicas, sem precisar de conta nem palavra-passe, para tentar mexer no site ou nos dados." : "Experimentar no seu site falhas que já são públicas, muitas vezes com programas que o fazem sozinhos.", grave);
+  } else if (vereditos.some((v) => v.p.tipo !== "biblioteca")) {
+    // As bibliotecas ficam de fora: a lista responde o mesmo a uma versão limpa e a um nome que não conhece.
+    ponto(S, 0, "bem", "Sem falhas conhecidas nas versões à vista", `Vimos ${vereditos.filter((v) => v.p.tipo !== "biblioteca").slice(0, 4).map((v) => `${v.p.nome} ${v.p.versao}`).join(", ")}.`);
+  }
+  const fora = terceiros(codigos, principal, dominioPrincipal);
+  const quantas = fora.empresas.length;
+  if (fora.tomados.length) ponto(S, 25, "falha", "Carrega código de um endereço que já espalhou vírus", `A página pede código a ${fora.tomados.slice(0, 3).join(", ")}, usado em ataques conhecidos a partir de 2024.`, "Retire já esse código da página. Quase sempre já não faz falta.", "Mudar esse código quando quiser e correr o que lhe apetecer no browser dos seus clientes.", true);
+  else if (fora.soltos) ponto(S, 4, "aviso", `${fora.soltos} ${fora.soltos === 1 ? "ficheiro de código de fora" : "ficheiros de código de fora"} sem verificação`, "Se forem trocados na origem, o seu site corre a versão trocada sem dar por isso.", "Acrescente o atributo integrity a esses ficheiros ou guarde-os no seu site.", "Atacar o serviço que guarda esses ficheiros e, por aí, correr código no seu site.");
+  else if (quantas >= 8) ponto(S, 4, "aviso", `${quantas} serviços de fora correm código na página`, `Entre eles: ${fora.empresas.slice(0, 4).join(", ")}.`, "Retire os que já não usa.", "Atacar um desses serviços para chegar aos seus visitantes: quanto mais forem, mais portas há.");
+  else ponto(S, 0, "bem", quantas ? "Poucos serviços de fora com código na página" : "Sem código de fora à vista", quantas ? `Vimos ${quantas}: ${fora.empresas.slice(0, 7).join(", ")}.` : "Todo o código que a página pede vem do próprio site.");
+  if (!montado) {
+    const pede = todos("form").filter((f) => !/search|pesquisa|busca/i.test(`${f.getAttribute("role") ?? ""} ${f.getAttribute("class") ?? ""} ${f.getAttribute("id") ?? ""}`))
+      .some((f) => f.querySelector('input[type="email"],input[type="tel"],input[type="password"]'));
+    if (pede) {
+      // Há sites que abrem a política numa janela, sem link: o texto à vista também conta.
+      const fala = /privac|rgpd|gdpr|lgpd|prote[cç][aã]o[-_ ]de[-_ ]dados|datenschutz|dados[-_ ]pessoais|personal[-_ ]data/i;
+      fala.test(visivel) || todos("a[href]").some((e) => fala.test((e.getAttribute("href") ?? "").slice(0, 400)))
+        ? ponto(S, 0, "bem", "Tem política de privacidade", "Quem deixa os seus dados pode ver para que servem.")
+        : ponto(S, 4, "aviso", "Pede dados sem mostrar a política de privacidade", "Há um formulário que pede contactos e não vimos, nesta página, nada sobre privacidade.", "Ponha esse link junto ao formulário ou no rodapé, a dizer que dados guarda, para quê e durante quanto tempo.");
     }
   }
 
