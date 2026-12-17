@@ -1,0 +1,35 @@
+# Oddwork
+
+> A Oddwork (theoddwork) constrói sistemas à medida para negócios com clientes recorrentes: site, marcações online, lembretes pelo WhatsApp oficial, listas de espera e cobrança de mensalidades. Trabalha em Portugal e no Brasil, a partir do Porto.
+
+Factos principais:
+
+- Para quem: clínicas, espaços de estética, academias e estúdios, escolas e professores.
+- O que fica automático: marcação online, lembretes no WhatsApp, lista de espera, cobranças, painel do dono e relatório mensal.
+- Como começa: diagnóstico grátis de 20 minutos, por videochamada, sem compromisso. A proposta segue em 48 horas.
+- Preço de fundador (10 primeiros clientes, Portugal e Brasil em conjunto): 900 € de implantação e 100 € por mês.
+- Preço normal: 1.500 € de implantação e 130 € por mês. Valores finais, sem IVA (art. 53.º do CIVA).
+- A mensalidade inclui o WhatsApp oficial, o servidor, o suporte e os ajustes ao sistema. Não há fidelização.
+- Garantia de prazo: se a data de entrega definida na proposta falhar, a segunda metade da implantação não é cobrada. As condições estão nos termos de serviço.
+- O site, o domínio, os dados dos clientes e o número de WhatsApp pertencem sempre ao cliente.
+- A Oddwork não promete mais vendas nem resultados de negócio.
+- Responsável: Rubens Bayard de Mello Silveiro, Porto, Portugal. Contacto: geral@theoddwork.com
+
+## Por tipo de negócio
+
+- [Clínicas](https://theoddwork.com/clinicas/): consultas confirmadas no WhatsApp e lista de espera automática
+- [Estética](https://theoddwork.com/estetica/): agenda e remarcações pelo WhatsApp
+- [Academias e estúdios](https://theoddwork.com/academias/): mensalidades e turmas
+- [Escolas e professores](https://theoddwork.com/escolas/): turmas, avisos a alunos e pais, mensalidades
+
+## Ver e experimentar
+
+- [Página inicial](https://theoddwork.com/): diagnóstico grátis, preços e perguntas
+- [Exemplos](https://theoddwork.com/exemplos/): como fica o dia a dia em quatro tipos de negócio (nomes e horários fictícios)
+- [Avaliador de sites](https://theoddwork.com/avaliador/): notas grátis de design, SEO e segurança para qualquer site
+
+## Optional
+
+- [Termos de serviço](https://theoddwork.com/termos.html): preço, prazos, garantias e cancelamento
+- [Política de privacidade](https://theoddwork.com/privacidade.html): que dados são recolhidos e para quê
+- [Instagram](https://www.instagram.com/_oddwork/)
