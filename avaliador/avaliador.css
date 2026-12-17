@@ -66,7 +66,8 @@
 
 /* O que um atacante pode fazer: a única superfície cheia da página, para ser lida primeiro */
 .av-perigo { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 1.5rem 3.5rem; margin-top: 3.5rem; padding: 2.6rem; border-radius: 1.4rem; background: #B3261E; color: #fff; }
-.av-perigo[data-grave="nao"] { background: rgba(255,176,103,.13); }
+.av-perigo[data-nivel="ajuda"] { background: #8F4A06; }
+.av-perigo[data-nivel="limpo"] { background: #1C5B45; }
 .av-perigo h2 { font: 600 clamp(1.9rem, 3.4vw, 2.6rem)/1.06 var(--titulos); letter-spacing: -.03em; text-wrap: balance; }
 .av-perigo header p { margin-top: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
 .av-perigo li + li { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,.28); }

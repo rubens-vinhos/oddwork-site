@@ -35,22 +35,30 @@
   function fraseGrave() { return !graves ? "" : graves === 1 ? "Tem 1 falha de segurança grave. " : "Tem " + graves + " falhas de segurança graves. "; }
   function minuscula(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
 
+  // Sem falhas à vista: o que se tenta em qualquer site e não se vê de fora.
+  var SEMPRE = [
+    { ataque: "Adivinhar ou reutilizar a palavra-passe de quem gere o site e entrar como se fosse essa pessoa.", corrigir: "Use uma palavra-passe só para o site e ligue a verificação em dois passos." },
+    { ataque: "Enganar alguém da equipa com um email ou uma chamada falsa para lhe darem acesso.", corrigir: "Confirme sempre por outro meio os pedidos de acesso, pagamento ou mudança de IBAN." },
+    { ataque: "Procurar falhas em programas e páginas que não se veem daqui, como a área de gestão.", corrigir: "Mantenha tudo atualizado e peça uma auditoria por dentro." }
+  ];
+
   // O que um atacante consegue com as falhas encontradas: primeiro o que dá para fazer já.
   function mostrarPerigo(r) {
     var l = r.pontos.filter(function (p) { return p.ataque && p.estado !== "bem"; }).sort(function (a, b) { return !!b.grave - !!a.grave || b.perde - a.perde; });
     var graves = l.filter(function (p) { return p.grave; }), caixa = $("av-perigo"), lista = $("av-perigo-lista");
-    caixa.hidden = !l.length;
-    caixa.dataset.grave = graves.length ? "sim" : "nao";
-    $("av-perigo-titulo").textContent = graves.length ? "O que um hacker já pode fazer" : "O que ajuda um hacker";
+    caixa.hidden = false;
+    caixa.dataset.nivel = graves.length ? "grave" : l.length ? "ajuda" : "limpo";
+    $("av-perigo-titulo").textContent = graves.length ? "O que um hacker já pode fazer" : l.length ? "O que um hacker pode tentar" : "O que um hacker ainda pode tentar";
     $("av-perigo-frase").textContent = graves.length
       ? (graves.length === 1 ? "Encontrámos 1 falha grave em " : "Encontrámos " + graves.length + " falhas graves em ") + r.site.endereco + ", à vista de qualquer pessoa."
-      : "Não vimos nenhuma falha grave à vista em " + r.site.endereco + ", mas isto facilita um ataque.";
+      : l.length ? "Não vimos falhas graves em " + r.site.endereco + ", mas " + (l.length === 1 ? "há 1 ponto que facilita" : "há " + l.length + " pontos que facilitam") + " um ataque."
+      : "Não vimos falhas em " + r.site.endereco + ". Isto tenta-se em qualquer site e não se consegue confirmar de fora.";
     lista.textContent = "";
-    (graves.length ? graves : l.slice(0, 3)).forEach(function (p) {
+    (graves.length ? graves : l.length ? l.slice(0, 3) : SEMPRE).forEach(function (p) {
       var li = el("li");
       li.appendChild(el("strong", "", p.ataque));
-      li.appendChild(el("span", "", "Porquê: " + minuscula(p.titulo) + "."));
-      if (p.corrigir) li.appendChild(el("span", "", "Como corrigir: " + minuscula(p.corrigir)));
+      if (p.titulo) li.appendChild(el("span", "", "Porquê: " + minuscula(p.titulo) + "."));
+      if (p.corrigir) li.appendChild(el("span", "", (p.titulo ? "Como corrigir: " : "Como evitar: ") + minuscula(p.corrigir)));
       lista.appendChild(li);
     });
     var resto = graves.length ? l.length - graves.length : l.length - Math.min(3, l.length);
