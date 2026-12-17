@@ -40,6 +40,17 @@ PAGINAS = {
     "radar/index.html": (f"{NEWS} {DADOS}", "", CDN),
 }
 
+# Demonstrações: não falam com a base da Oddwork, só com o tempo/mar e os tipos de letra.
+MAR = "https://api.open-meteo.com https://marine-api.open-meteo.com"
+DEMOS = {
+    "linhadeonda/index.html": (MAR, ""),
+    "linhadeonda/marcar.html": ("", ""),
+    "linhadeondapainel/index.html": ("", ""),
+    "motiro/index.html": (MAR, "https://www.google.com"),
+    "motiropainel/index.html": ("", ""),
+}
+MOLDURA = '<script src="/assets/moldura.js?v=2"></script>'
+
 config = (RAIZ / "config.js").read_text()
 def ligado(nome):
     return bool(re.search(nome + r':\s*"[^"]+"', config))
@@ -59,8 +70,13 @@ SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S)
 ETIQUETA = re.compile(r'\n  <!-- segurança: [^\n]*\n  <meta http-equiv="Content-Security-Policy"[^\n]*')
 
 
-def politica(html, extra):
-    liga, img, scr = extra
+def politica(html, extra, demo=False):
+    if demo:
+        liga, moldura = extra
+        img = scr = ""
+    else:
+        liga, img, scr = extra
+        moldura = ""
     hashes = []
     for atributos, corpo in SCRIPT.findall(html):
         if "ld+json" in atributos:
@@ -73,27 +89,32 @@ def politica(html, extra):
     return "; ".join([
         "default-src 'none'",
         junta("script-src 'self'", *hashes, scr, *(ANUNCIOS_S if anuncios else [])),
-        "style-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline'" + (" https://fonts.googleapis.com" if demo else ""),
         junta("img-src 'self' data: blob:", img, *(ANUNCIOS_I if anuncios else [])),
-        "font-src 'self'",
+        "font-src 'self'" + (" https://fonts.gstatic.com" if demo else ""),
         "media-src 'self'",
         "manifest-src 'self'",
-        junta("connect-src 'self'", EQUIPA, liga, *(ANUNCIOS_L if anuncios else [])),
+        junta("frame-src", moldura or "'none'"),
+        junta("connect-src 'self'", "" if demo else EQUIPA, liga, *(ANUNCIOS_L if anuncios else [])),
         "form-action 'self'",
-        "base-uri 'none'",
+        "base-uri 'self'" if "<base " in html else "base-uri 'none'",
     ])
 
 
 def main():
     verificar, erros = "--verificar" in sys.argv, 0
-    for nome, extra in PAGINAS.items():
+    for nome, extra in [*PAGINAS.items(), *DEMOS.items()]:
         f = RAIZ / nome
         html = f.read_text()
         limpo = ETIQUETA.sub("", html)
+        # nenhuma página abre dentro de outro site (o GitHub Pages não deixa enviar X-Frame-Options)
+        limpo = re.sub(r'\n  <script src="/assets/moldura\.js[^\n]*', "", limpo)
+        assert limpo.count("</title>") == 1, nome
+        limpo = limpo.replace("</title>", "</title>\n  " + MOLDURA)
         marca = '<meta charset="utf-8">'
         assert limpo.count(marca) == 1, nome
         novo = limpo.replace(marca, marca + "\n  <!-- segurança: gerado por scripts/seguranca.py; voltar a correr se mudar um script desta página -->"
-                             + f'\n  <meta http-equiv="Content-Security-Policy" content="{politica(limpo, extra)}">')
+                             + f'\n  <meta http-equiv="Content-Security-Policy" content="{politica(limpo, extra, nome in DEMOS)}">')
         if 'name="referrer"' not in novo:
             novo = novo.replace('<meta name="viewport"', '<meta name="referrer" content="strict-origin-when-cross-origin">\n  <meta name="viewport"', 1)
         if novo != html:
