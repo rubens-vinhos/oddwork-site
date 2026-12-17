@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://theoddwork.com/</loc><lastmod>2026-11-18</lastmod></url>
-  <url><loc>https://theoddwork.com/exemplos/</loc><lastmod>2026-11-22</lastmod></url>
-  <url><loc>https://theoddwork.com/avaliador/</loc><lastmod>2026-12-16</lastmod></url>
-  <url><loc>https://theoddwork.com/privacidade.html</loc><lastmod>2026-11-15</lastmod></url>
-  <url><loc>https://theoddwork.com/termos.html</loc><lastmod>2026-11-15</lastmod></url>
+  <url><loc>https://theoddwork.com/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/clinicas/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/estetica/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/academias/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/escolas/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/exemplos/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/avaliador/</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://theoddwork.com/noticias/</loc></url>
+  <url><loc>https://theoddwork.com/privacidade.html</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://theoddwork.com/termos.html</loc><lastmod>2026-12-02</lastmod></url>
 </urlset>

@@ -1,0 +1,24 @@
+/* Páginas por tipo de negócio (clínicas, estética, academias, escolas). Geradas por scripts/setores.py. */
+.lp-setor .ex { max-width: 60rem; }
+.st-topo { max-width: 46rem; margin: 0 auto; text-align: center; }
+.st-topo h1 { font: 600 clamp(2.2rem, 5vw, 3.4rem)/1.06 var(--titulos); letter-spacing: -.03em; text-wrap: balance; }
+.st-topo p { margin: 1.1rem auto 1.8rem; max-width: 34rem; color: #CDD3E1; font-size: 1.12rem; line-height: 1.55; text-wrap: balance; }
+.lp-setor .ex-palco { margin-top: 3.4rem; }
+.lp-setor .ex-tel { height: auto; min-height: 27rem; }
+.lp-setor .ex-msg { animation: none; }
+.st-bloco { max-width: 46rem; margin: 5rem auto 0; }
+.st-bloco h2 { font: 600 clamp(1.6rem, 3.2vw, 2.2rem)/1.12 var(--titulos); letter-spacing: -.025em; text-wrap: balance; }
+.st-bloco h3 { margin-top: 1.8rem; font: 600 1.15rem var(--titulos); letter-spacing: -.012em; }
+.st-bloco p, .st-bloco li { color: #CDD3E1; line-height: 1.6; }
+.st-bloco p { margin-top: .6rem; }
+.st-bloco ol { margin: 1.1rem 0 0; padding-left: 1.3rem; list-style: decimal; }
+.st-bloco li + li { margin-top: .5rem; }
+.st-bloco li::marker { color: var(--laranja); }
+.st-bloco a:not(.botao) { color: #FF9A5C; }
+.st-preco { color: #fff; font: 600 1.25rem/1.4 var(--titulos); }
+.lp-setor .perguntas { margin-top: 1.4rem; border-color: rgba(255,255,255,.12); }
+.lp-setor .perguntas details { border-color: rgba(255,255,255,.12); }
+.lp-setor .perguntas p { margin: 0; color: #CDD3E1; }
+.lp-setor .ex-fim { margin-top: 2.6rem; }
+.st-outros { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1rem; }
+@media (max-width: 900px) { .st-bloco { margin-top: 3.8rem; } }

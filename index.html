@@ -2,9 +2,12 @@
 <html lang="pt-PT" data-mercado="pt">
 <head>
   <meta charset="utf-8">
+  <!-- segurança: gerado por scripts/seguranca.py; voltar a correr se mudar um script desta página -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-hmjQPPwB2+Zecg8kDvBU4bwNT8goSKAKchNGhD4P7hU=' 'sha256-rf80RDb6LEopQC8/awJqwJaUBOU40/CBf8tYyc0DO0w='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; manifest-src 'self'; connect-src 'self' https://ydikcvrdpziwtgjabhnx.supabase.co; form-action 'self'; base-uri 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Oddwork · Diagnóstico grátis: quantas horas perde o seu negócio?</title>
-  <meta name="description" content="Descubra em 20 minutos quantas horas por semana o seu negócio perde em tarefas repetidas. Diagnóstico grátis por videochamada.">
+  <title>Marcações, lembretes e cobranças automáticas · Oddwork</title>
+  <meta name="description" content="Site, marcações online, lembretes no WhatsApp e cobrança de mensalidades para clínicas, estética, academias e escolas. Diagnóstico grátis de 20 minutos.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Oddwork">
   <meta property="og:url" content="https://theoddwork.com/">
@@ -12,6 +15,7 @@
   <meta property="og:description" content="Descubra quantas horas por semana o seu negócio perde em tarefas repetidas. Grátis.">
   <meta property="og:image" content="https://theoddwork.com/assets/partilha.png">
   <meta property="og:locale" content="pt_PT">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#131A2B">
   <link rel="canonical" href="https://theoddwork.com/">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -19,26 +23,103 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <script type="application/ld+json">
-    [{
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Oddwork",
-      "alternateName": ["theoddwork", "The Oddwork"],
-      "url": "https://theoddwork.com/"
-    }, {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Oddwork",
-      "alternateName": "theoddwork",
-      "url": "https://theoddwork.com/",
-      "logo": "https://theoddwork.com/assets/logo.png",
-      "image": "https://theoddwork.com/assets/partilha.png",
-      "description": "Sistemas sob medida para negócios com clientes recorrentes: site, marcações, avisos pelo WhatsApp oficial e cobrança de mensalidades.",
+[
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "https://theoddwork.com/#site",
+    "name": "Oddwork",
+    "alternateName": [
+      "theoddwork",
+      "The Oddwork"
+    ],
+    "url": "https://theoddwork.com/",
+    "inLanguage": "pt-PT",
+    "publisher": {
+      "@id": "https://theoddwork.com/#oddwork"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "https://theoddwork.com/#oddwork",
+    "name": "Oddwork",
+    "alternateName": "theoddwork",
+    "url": "https://theoddwork.com/",
+    "logo": "https://theoddwork.com/assets/logo.png",
+    "image": "https://theoddwork.com/assets/partilha.png",
+    "description": "Sistemas sob medida para negócios com clientes recorrentes: site, marcações, avisos pelo WhatsApp oficial e cobrança de mensalidades.",
+    "email": "geral@theoddwork.com",
+    "slogan": "A fábrica de soluções improváveis.",
+    "founder": {
+      "@type": "Person",
+      "name": "Rubens Bayard de Mello Silveiro"
+    },
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": "Porto",
+      "addressCountry": "PT"
+    },
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "sales",
+      "telephone": "+351937298166",
       "email": "geral@theoddwork.com",
-      "slogan": "A fábrica de soluções improváveis.",
-      "areaServed": ["PT", "BR"],
-      "sameAs": ["https://www.instagram.com/_oddwork/"]
-    }]
+      "availableLanguage": "Portuguese"
+    },
+    "areaServed": [
+      "PT",
+      "BR"
+    ],
+    "knowsAbout": [
+      "Marcações online",
+      "Lembretes pelo WhatsApp",
+      "Listas de espera",
+      "Cobrança de mensalidades"
+    ],
+    "sameAs": [
+      "https://www.instagram.com/_oddwork/"
+    ]
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Porque não usar um programa de agendamento pronto?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Os programas prontos obrigam o seu negócio a seguir as regras deles. O nosso sistema adapta-se às suas: turmas, prazos, planos e forma de cobrança."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "O que inclui a mensalidade?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Inclui o WhatsApp oficial, o servidor, o suporte e os ajustes ao sistema. Não existem custos escondidos."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "E se eu quiser cancelar?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Pode desistir nos 14 dias seguintes ao primeiro pagamento, mediante um motivo justificado. Se o site ainda não estiver concluído, devolvemos a totalidade do valor pago; se já estiver, retemos uma parte correspondente ao trabalho realizado. Após o pagamento da 2.ª metade da implementação, que corresponde à aprovação do trabalho, já não é possível desistir. A mensalidade pode ser cancelada a qualquer momento e os dados continuam a ser seus."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Trabalham em Portugal e no Brasil?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Sim. Os preços são apresentados em euros ou em reais, consoante o país."
+        }
+      }
+    ]
+  }
+]
   </script>
   <script>
     // Antes de pintar: marca JS e a versão do título (?v=b para o teste A/B).
@@ -62,6 +143,7 @@
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/assets/chuva.css?v=1">
   <link rel="stylesheet" href="/avaliador/convite.css?v=1">
+  <link rel="stylesheet" href="/assets/setores.css?v=1">
 </head>
 <body class="lp">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -171,6 +253,17 @@
       </ul>
     </section>
 
+    <!-- ============ Por tipo de negócio ============ -->
+    <section class="bloco setores" aria-labelledby="setores-titulo">
+      <div class="bloco__cabeca"><h2 id="setores-titulo">Feito para o seu tipo de negócio</h2></div>
+      <ul class="setores__lista">
+        <li><a href="/clinicas/" data-rastrear="lp-setor-clinicas"><b>Clínicas</b><span>Consultas confirmadas no WhatsApp</span></a></li>
+        <li><a href="/estetica/" data-rastrear="lp-setor-estetica"><b>Estética</b><span>Remarcações sem trocas de mensagens</span></a></li>
+        <li><a href="/academias/" data-rastrear="lp-setor-academias"><b>Academias e estúdios</b><span>Mensalidades e turmas em dia</span></a></li>
+        <li><a href="/escolas/" data-rastrear="lp-setor-escolas"><b>Escolas e professores</b><span>Turmas, avisos e mensalidades</span></a></li>
+      </ul>
+    </section>
+
     <!-- ============ Como funciona + preço ============ -->
     <section id="como" class="bloco bloco--papel" aria-labelledby="como-titulo">
       <div class="bloco__cabeca"><h2 id="como-titulo">Como funciona</h2></div>
@@ -210,6 +303,7 @@
     <!-- a nave caída e cravada no chão, por trás dos links do rodapé -->
     
     <nav class="rodape__links" aria-label="Rodapé">
+      <a href="/exemplos/">Exemplos</a>
       <a href="/avaliador/">Avaliador de sites</a>
       <a href="/privacidade.html">Privacidade</a>
       <a href="/termos.html">Termos</a>
@@ -365,7 +459,7 @@
   <script src="/anuncios.js"></script>
   <script src="/diagnostico/lp.js?v=20261202b"></script>
   <script type="module" src="/diagnostico/lp3d.js?v=20261202b"></script>
-  <script type="module" src="/diagnostico/lp-queda.js?v=5"></script>
+  <script type="module" src="/diagnostico/lp-queda.js?v=6"></script>
   <script type="module" src="/diagnostico/lp-voo.js?v=1"></script>
   <script src="/rastreio.js"></script>
   <script src="/site.js?v=20261202b"></script>

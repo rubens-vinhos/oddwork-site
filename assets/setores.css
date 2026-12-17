@@ -1,0 +1,8 @@
+/* Página inicial: ligações para as páginas de cada tipo de negócio. */
+.setores { padding-top: 0; }
+.setores__lista { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 2.5rem; border-top: 1px solid var(--linha); }
+.setores__lista a { display: block; height: 100%; padding: 1.2rem 0; border-bottom: 1px solid var(--linha); text-decoration: none; }
+.setores__lista b { display: block; font: 600 1.15rem var(--titulos); letter-spacing: -.012em; transition: color .2s ease; }
+.setores__lista span { display: block; margin-top: .25rem; color: var(--suave); font-size: .97rem; }
+.setores__lista a:hover b, .setores__lista a:focus-visible b { color: var(--laranja); }
+@media (max-width: 620px) { .setores__lista { grid-template-columns: 1fr; } }

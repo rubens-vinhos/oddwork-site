@@ -1,0 +1,4 @@
+Contact: mailto:geral@theoddwork.com
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: pt, en
+Canonical: https://theoddwork.com/.well-known/security.txt

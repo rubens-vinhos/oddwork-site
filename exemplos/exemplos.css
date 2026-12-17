@@ -91,3 +91,7 @@
   .ex-abas__marca, .ex-palco { transition: none; }
 }
 .lp-exemplos .noite::before, .lp-exemplos .noite::after { display: none; }
+
+/* Ligações para as páginas de cada tipo de negócio */
+.ex-setores { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-top: 1.2rem; }
+.ex-setores a { color: #FF9A5C; }

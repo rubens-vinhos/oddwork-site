@@ -11,7 +11,10 @@ if (lugar && temWebGL()) {
   new IntersectionObserver(([e], o) => {
     if (!e.isIntersecting) return;
     o.disconnect();
-    import("/assets/vendor/three.module.min.js").then(arrancar).catch(() => {});
+    // Só depois de a página estar carregada e parada, para não prender o primeiro toque.
+    const ir = () => import("/assets/vendor/three.module.min.js").then(arrancar).catch(() => {});
+    const quando = () => ("requestIdleCallback" in window ? requestIdleCallback(ir, { timeout: 2500 }) : setTimeout(ir, 600));
+    if (document.readyState === "complete") quando(); else addEventListener("load", quando, { once: true });
   }, { rootMargin: "700px 0px" }).observe(lugar);
 }
 
@@ -44,10 +47,12 @@ function altura(x, z) {
 }
 
 // Textura do chão: queimado à volta, fendas a partir do centro; e outra só com o brilho das fendas.
-function texturas(THREE) {
+async function texturas(THREE, M) {
+  // N = medida do desenho; M = píxeis reais (metade no telemóvel)
   const N = 2048, ESC = 1600 / 2600, cor = document.createElement("canvas"), luz = document.createElement("canvas");
-  cor.width = cor.height = luz.width = luz.height = N;
+  cor.width = cor.height = luz.width = luz.height = M;
   const c = cor.getContext("2d"), l = luz.getContext("2d");
+  c.scale(M / N, M / N); l.scale(M / N, M / N);
   c.fillStyle = "#1b2337"; c.fillRect(0, 0, N, N);
   for (let i = 0; i < 2600; i++) { // grão
     c.fillStyle = `rgba(${rnd() < 0.5 ? "255,255,255" : "0,0,0"},${0.02 + rnd() * 0.04})`;
@@ -83,6 +88,7 @@ function texturas(THREE) {
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * Math.PI * 2 + rnd() * 0.4;
     fenda(N / 2 + Math.cos(a) * 60, N / 2 + Math.sin(a) * 60, a, 260 + rnd() * 420, 7 + rnd() * 5, 0);
+    if (i % 3 === 2) await pausa();
   }
   const t1 = new THREE.CanvasTexture(cor), t2 = new THREE.CanvasTexture(luz);
   t1.colorSpace = THREE.SRGBColorSpace; t2.colorSpace = THREE.SRGBColorSpace;
@@ -117,7 +123,10 @@ function nuvemTextura(THREE) {
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-function arrancar(THREE) {
+// Devolve a vez ao browser entre pedaços de trabalho, para a página responder logo aos toques.
+const pausa = () => new Promise((r) => setTimeout(r, 0));
+
+async function arrancar(THREE) {
   const telemovel = matchMedia("(max-width: 900px)").matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(devicePixelRatio, telemovel ? 1.75 : 2));
@@ -140,11 +149,17 @@ function arrancar(THREE) {
   brasa.position.set(0, 40, 40); cena.add(brasa);
 
   // Chão
-  const [mapa, brilho] = texturas(THREE);
-  const LADO = 2600, geo = new THREE.PlaneGeometry(LADO, LADO, 300, 300);
+  await pausa();
+  const [mapa, brilho] = await texturas(THREE, telemovel ? 1024 : 2048);
+  await pausa();
+  const MALHA = telemovel ? 160 : 300;
+  const LADO = 2600, geo = new THREE.PlaneGeometry(LADO, LADO, MALHA, MALHA);
   geo.rotateX(-Math.PI / 2);
   const p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, altura(p.getX(i), p.getZ(i)));
+  for (let i = 0; i < p.count; i++) {
+    p.setY(i, altura(p.getX(i), p.getZ(i)));
+    if (i % 12000 === 11999) await pausa();
+  }
   geo.computeVertexNormals();
   const matChao = new THREE.MeshStandardMaterial({ map: mapa, emissiveMap: brilho, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.97, metalness: 0 });
   cena.add(new THREE.Mesh(geo, matChao));
@@ -191,7 +206,8 @@ function arrancar(THREE) {
   const R = Math.random;
   const suaveK = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   const tFumo = fumoTextura(THREE);
-  const tNuvens = [0, 1, 2, 3, 4].map(() => nuvemTextura(THREE));
+  const tNuvens = [];
+  for (let i = 0; i < 5; i++) { tNuvens.push(nuvemTextura(THREE)); await pausa(); }
 
   // Fumo: colunas que saem da cratera e das fendas. Cada baforada nasce pequena e densa,
   // abre ao subir, inclina com o vento, perde a cor da brasa e desfaz-se devagar no alto.
@@ -458,6 +474,15 @@ function arrancar(THREE) {
     a = visivel && !semMovimento ? requestAnimationFrame(desenhar) : null;
   };
 
+  // fumo já formado: simula uns segundos antes do primeiro desenho
+  for (let i = 0; i < 300; i++) {
+    for (const fo of FONTES) { fo.acum += (1 / 30) * fo.ritmo * (0.7 + 0.6 * ruido(i / 40, fo.x)); while (fo.acum >= 1) { fo.acum -= 1; soltarFumo(fo); } }
+    for (const f of fumos) if (f.vivo) atualizarFumo(f, 1 / 30);
+    if (i % 50 === 49) await pausa();
+  }
+  // compila os materiais sem prender a página
+  try { await renderer.compileAsync(cena, camara); } catch (e) { /* compila no primeiro desenho */ }
+
   new IntersectionObserver(([e]) => {
     visivel = e.isIntersecting && !document.hidden;
     if (visivel && !a && !semMovimento) a = requestAnimationFrame(desenhar);
@@ -467,11 +492,6 @@ function arrancar(THREE) {
     if (visivel && !a && !semMovimento) a = requestAnimationFrame(desenhar);
   });
 
-  // fumo já formado: simula uns segundos antes do primeiro desenho
-  for (let i = 0; i < 300; i++) {
-    for (const fo of FONTES) { fo.acum += (1 / 30) * fo.ritmo * (0.7 + 0.6 * ruido(i / 40, fo.x)); while (fo.acum >= 1) { fo.acum -= 1; soltarFumo(fo); } }
-    for (const f of fumos) if (f.vivo) atualizarFumo(f, 1 / 30);
-  }
   desenhar(performance.now());
   lugar.classList.add("lp-queda--pronta");
 }
