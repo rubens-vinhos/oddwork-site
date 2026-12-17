@@ -4,7 +4,7 @@
 
 Factos principais:
 
-- Para quem: clínicas, espaços de estética, academias e estúdios, escolas e professores.
+- Para quem: clínicas, espaços de estética, academias e estúdios, escolas e professores, restaurantes, cabeleireiros e barbearias.
 - O que fica automático: marcação online, lembretes no WhatsApp, lista de espera, cobranças, painel do dono e relatório mensal.
 - Como começa: diagnóstico grátis de 20 minutos, por videochamada, sem compromisso. A proposta segue em 48 horas.
 - Preço de fundador (10 primeiros clientes, Portugal e Brasil em conjunto): 900 € de implantação e 100 € por mês.
@@ -21,6 +21,14 @@ Factos principais:
 - [Estética](https://theoddwork.com/estetica/): agenda e remarcações pelo WhatsApp
 - [Academias e estúdios](https://theoddwork.com/academias/): mensalidades e turmas
 - [Escolas e professores](https://theoddwork.com/escolas/): turmas, avisos a alunos e pais, mensalidades
+- [Restaurantes](https://theoddwork.com/restaurantes/): ementa, reservas e confirmação no WhatsApp
+- [Cabeleireiros e barbearias](https://theoddwork.com/cabeleireiros/): marcação por profissional e lembretes
+
+## Perguntas respondidas
+
+- [Quanto custa um site](https://theoddwork.com/quanto-custa-um-site/): preços, contas do primeiro ano e o que perguntar antes de aceitar uma proposta
+- [O meu site não aparece no Google](https://theoddwork.com/site-nao-aparece-no-google/): causas e o que fazer, por ordem
+- [O meu site é seguro?](https://theoddwork.com/site-seguro/): cinco verificações e o que encontrámos em 63 sites
 
 ## Ver e experimentar
 

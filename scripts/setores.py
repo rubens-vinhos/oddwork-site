@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Gera as páginas por tipo de negócio: /clinicas/, /estetica/, /academias/ e /escolas/.
+"""Gera as páginas por tipo de negócio (clínicas, estética, academias, escolas, restaurantes, cabeleireiros).
+
+As páginas que respondem a perguntas estão em guias.py e usam a mesma base.
 
 Para mudar textos, editar aqui e correr, a partir da raiz do site:
     python3 scripts/setores.py && python3 scripts/seguranca.py
@@ -102,6 +104,49 @@ PAGINAS = {
             ("Dou aulas sozinho. Faz sentido para mim?", "Pode fazer, se tiver alunos regulares e perder tempo com horários e cobranças. O diagnóstico é grátis e serve para ver isso com números seus."),
         ],
     },
+    "restaurantes": {
+        "nome": "Restaurantes",
+        "titulo": "Site e reservas por WhatsApp para restaurantes · Oddwork",
+        "descricao": "Site para restaurante com ementa, reservas online e confirmação no WhatsApp. Menos telefonemas a meio do serviço. Diagnóstico grátis de 20 minutos.",
+        "h1": "Site e reservas automáticas para o seu restaurante",
+        "lead": "O cliente vê a ementa, reserva no site e confirma pelo WhatsApp. A sala sabe com quem conta sem largar o serviço para atender o telefone.",
+        "negocio": "Restaurante", "info": "Uma sexta à noite com a sala cheia",
+        "chat": [("eles", "Olá Paulo. A tua mesa para 4 é hoje às 20:30. Responde 1 para confirmar ou 2 para cancelar."), ("eu", "2"), ("eles", "Reserva cancelada. Obrigado por avisares."), ("eles", "Quando quiseres marcar outro dia, basta abrir o nosso site.")],
+        "pontos": ["Reserva online, mesmo com o restaurante fechado", "Pedido de confirmação no WhatsApp antes do serviço", "Mesa cancelada passa para a lista de espera"],
+        "painel_titulo": "Sexta, jantar", "painel": [("20:00", "Mesa para 2", "Confirmada", "ok"), ("20:30", "Mesa para 4", "Lista avisada", "aviso"), ("21:00", "Mesa para 6", "Confirmada", "ok")],
+        "seccao": "O que o site de um restaurante precisa de ter",
+        "textos": [
+            ("A ementa em texto, não só em PDF", "No telemóvel, um PDF obriga a aproximar e a arrastar. Com a ementa escrita na página, lê-se logo e o Google percebe que pratos serve."),
+            ("Morada, horário e reserva sem procurar", "É o que quase toda a gente quer saber antes de sair de casa. Fica à vista no telemóvel, com o mapa a um toque."),
+            ("Confirmar a mesa antes do serviço", "Quem reservou recebe uma mensagem e responde com um número. Se cancelar, a mesa volta a ficar livre e quem está em espera é avisado."),
+            ("Grupos e dias especiais", "Pedir sinal para grupos, fechar a uma segunda ou abrir um menu de Natal: as regras são as do seu restaurante e ficam definidas na proposta."),
+        ],
+        "perguntas": [
+            ("Só preciso de uma página com a ementa. Faz sentido?", "Provavelmente não connosco. O nosso trabalho compensa quando há reservas, confirmações e clientes que voltam. Para uma página simples há soluções mais baratas, e no diagnóstico dizemos-lho."),
+            ("Acabam as mesas que reservam e não aparecem?", "Não podemos prometer isso. O que o sistema faz é pedir a confirmação a tempo e dar a mesa a quem está à espera quando alguém cancela."),
+        ],
+    },
+    "cabeleireiros": {
+        "nome": "Cabeleireiros e barbearias",
+        "titulo": "Site e marcações para cabeleireiros e barbearias · Oddwork",
+        "descricao": "Site com marcação online para cabeleireiros e barbearias: escolha do profissional, lembrete no WhatsApp e lista de espera. Diagnóstico grátis.",
+        "h1": "Marcações online para cabeleireiros e barbearias",
+        "lead": "O cliente escolhe o serviço, o profissional e a hora. Recebe o lembrete no WhatsApp, e ninguém larga a tesoura para atender o telefone.",
+        "negocio": "Barbearia", "info": "Um corte marcado às onze da noite",
+        "chat": [("eles", "Marcação feita ✓ Corte e barba com o André, quinta às 18:00."), ("eles", "Olá Tiago. Lembrete: amanhã às 18:00 com o André. Responde 1 para confirmar ou 2 para remarcar."), ("eu", "1"), ("eles", "Confirmado ✓ Até amanhã.")],
+        "pontos": ["Marcação a qualquer hora, com o profissional preferido", "Cada serviço ocupa o tempo que demora mesmo", "Horas libertadas seguem para a lista de espera"],
+        "painel_titulo": "Quinta, André", "painel": [("17:15", "Corte", "Confirmada", "ok"), ("18:00", "Corte e barba", "Confirmada", "ok"), ("19:00", "Livre", "À espera", "livre")],
+        "seccao": "Pensado para quem trabalha com as mãos ocupadas",
+        "textos": [
+            ("Uma coloração não é um corte", "Cada serviço tem a sua duração e, se precisar, o seu tempo de pausa. O site só mostra as horas em que o trabalho cabe mesmo."),
+            ("O cliente fiel ao seu profissional", "Quem vem sempre à mesma pessoa vê a agenda dessa pessoa. Quem tem pressa vê a primeira hora livre de toda a equipa."),
+            ("Os seus trabalhos à vista", "Fotografias dos cortes e das cores no seu próprio site, com o botão de marcar ao lado. O site e as fotografias são sempre seus."),
+        ],
+        "perguntas": [
+            ("Recebo marcações pelo Instagram. Tenho de deixar de o usar?", "Não. Põe a ligação do site no perfil e quem a abrir marca sozinho. Continua a responder a quem preferir escrever-lhe."),
+            ("E quem aparece sem marcação?", "Acrescenta-se à agenda no painel, para essa hora deixar de aparecer livre no site."),
+        ],
+    },
 }
 
 
@@ -114,6 +159,73 @@ def partes(nome):
     s = (RAIZ / "exemplos/index.html").read_text()
     i = s.index('<svg width="0" height="0"')
     return s[i:s.index("</svg>", s.index("</defs>", i)) + 6]
+
+
+def base(chave, titulo, descricao, h1, dados, conteudo):
+    """O que é igual em todas as páginas: cabeça, topo e rodapé."""
+    url = f"{SITE}/{chave}/"
+    return f"""<!doctype html>
+<html lang="pt-PT" data-mercado="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{e(titulo)}</title>
+  <meta name="description" content="{e(descricao)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Oddwork">
+  <meta property="og:url" content="{url}">
+  <meta property="og:title" content="{e(h1)}">
+  <meta property="og:description" content="{e(descricao)}">
+  <meta property="og:image" content="{SITE}/assets/partilha.png">
+  <meta property="og:locale" content="pt_PT">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#131A2B">
+  <link rel="canonical" href="{url}">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/assets/simbolo-icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <script type="application/ld+json">
+{bloco_json(dados)}
+  </script>
+  <link rel="preload" href="/assets/fontes/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/site.css?v=20261202b">
+  <link rel="stylesheet" href="/diagnostico/lp.css?v=20261202b">
+  <link rel="stylesheet" href="/exemplos/exemplos.css?v=2">
+  <link rel="stylesheet" href="/assets/setor.css?v=2">
+</head>
+<body class="lp lp-exemplos lp-setor">
+  {partes(chave)}
+
+  <a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
+
+  <div class="noite ex-noite">
+    <header class="topo">
+      <a class="marca" href="/" aria-label="theoddwork, página inicial"><svg viewBox="-420 -420 840 840" fill="currentColor" aria-hidden="true"><use href="#simbolo"/></svg><span>the<em>odd</em>work</span></a>
+    </header>
+
+    <main class="ex" id="conteudo">
+{conteudo}
+    </main>
+  </div>
+
+  <footer class="rodape lp-rodape">
+    <nav class="rodape__links" aria-label="Rodapé">
+      <a href="/exemplos/">Exemplos</a>
+      <a href="/avaliador/">Avaliador de sites</a>
+      <a href="/quanto-custa-um-site/">Quanto custa um site</a>
+      <a href="/privacidade.html">Privacidade</a>
+      <a href="/termos.html">Termos</a>
+    </nav>
+    <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
+  </footer>
+
+  <script src="/assets/consentimento.js?v=1"></script>
+  <script src="/config.js"></script>
+  <script src="/anuncios.js"></script>
+  <script src="/rastreio.js"></script>
+</body>
+</html>
+"""
 
 
 def pagina(chave, p):
@@ -133,47 +245,7 @@ def pagina(chave, p):
     textos = "\n".join(f"        <h3>{e(a)}</h3>\n        <p>{e(b)}</p>" for a, b in p["textos"])
     faq = "\n".join(f"          <details><summary>{e(a)}</summary><p>{e(b)}</p></details>" for a, b in perguntas)
     outros = "\n".join(f'          <a href="/{k}/">{e(o["nome"])}</a>' for k, o in PAGINAS.items() if k != chave)
-    return f"""<!doctype html>
-<html lang="pt-PT" data-mercado="pt">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{e(p["titulo"])}</title>
-  <meta name="description" content="{e(p["descricao"])}">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Oddwork">
-  <meta property="og:url" content="{url}">
-  <meta property="og:title" content="{e(p["h1"])}">
-  <meta property="og:description" content="{e(p["descricao"])}">
-  <meta property="og:image" content="{SITE}/assets/partilha.png">
-  <meta property="og:locale" content="pt_PT">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#131A2B">
-  <link rel="canonical" href="{url}">
-  <link rel="icon" href="/favicon.ico" sizes="48x48">
-  <link rel="icon" href="/assets/simbolo-icone.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <script type="application/ld+json">
-{bloco_json(dados)}
-  </script>
-  <link rel="preload" href="/assets/fontes/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/site.css?v=20261202b">
-  <link rel="stylesheet" href="/diagnostico/lp.css?v=20261202b">
-  <link rel="stylesheet" href="/exemplos/exemplos.css?v=2">
-  <link rel="stylesheet" href="/assets/setor.css?v=1">
-</head>
-<body class="lp lp-exemplos lp-setor">
-  {partes(chave)}
-
-  <a class="saltar" href="#conteudo">Saltar para o conteúdo</a>
-
-  <div class="noite ex-noite">
-    <header class="topo">
-      <a class="marca" href="/" aria-label="theoddwork, página inicial"><svg viewBox="-420 -420 840 840" fill="currentColor" aria-hidden="true"><use href="#simbolo"/></svg><span>the<em>odd</em>work</span></a>
-    </header>
-
-    <main class="ex" id="conteudo">
-      <header class="st-topo">
+    conteudo = f"""      <header class="st-topo">
         <h1>{e(p["h1"])}</h1>
         <p>{e(p["lead"])}</p>
         <a class="botao" href="/#formulario-lugar" data-rastrear="{chave}-cta-topo">Fazer o diagnóstico grátis</a>
@@ -232,27 +304,8 @@ def pagina(chave, p):
         <div class="st-outros">
 {outros}
         </div>
-      </nav>
-    </main>
-  </div>
-
-  <footer class="rodape lp-rodape">
-    <nav class="rodape__links" aria-label="Rodapé">
-      <a href="/exemplos/">Exemplos</a>
-      <a href="/avaliador/">Avaliador de sites</a>
-      <a href="/privacidade.html">Privacidade</a>
-      <a href="/termos.html">Termos</a>
-    </nav>
-    <p class="rodape__legal">© 2026 Oddwork · Rubens Bayard de Mello Silveiro · NIF 320510832 · Porto, Portugal</p>
-  </footer>
-
-  <script src="/assets/consentimento.js?v=1"></script>
-  <script src="/config.js"></script>
-  <script src="/anuncios.js"></script>
-  <script src="/rastreio.js"></script>
-</body>
-</html>
-"""
+      </nav>"""
+    return base(chave, p["titulo"], p["descricao"], p["h1"], dados, conteudo)
 
 
 if __name__ == "__main__":

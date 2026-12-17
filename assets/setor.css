@@ -22,3 +22,17 @@
 .lp-setor .ex-fim { margin-top: 2.6rem; }
 .st-outros { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: 1rem; }
 @media (max-width: 900px) { .st-bloco { margin-top: 3.8rem; } }
+/* Páginas que respondem a perguntas (scripts/guias.py). */
+.av-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-bloco[id] { scroll-margin-top: 1.5rem; }
+.st-bloco code { padding: .1em .4em; border-radius: .35em; background: rgba(255,255,255,.08); color: #fff; font-size: .92em; overflow-wrap: anywhere; }
+.st-tabela { margin-top: 1.3rem; overflow-x: auto; }
+.st-tabela table { width: 100%; border-collapse: collapse; color: #fff; }
+.st-tabela th, .st-tabela td { padding: .85rem .75rem .85rem 0; border-bottom: 1px solid rgba(255,255,255,.12); text-align: left; }
+.st-tabela th { color: #CDD3E1; font-weight: 500; }
+.st-tabela td { font: 600 1.1rem var(--titulos); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-numeros { margin: 1.4rem 0 1.6rem; padding: 0; list-style: none; border-top: 1px solid rgba(255,255,255,.12); }
+.st-numeros li { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; align-items: baseline; margin: 0 !important; padding: .9rem 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.st-numeros b { color: #fff; font: 600 1.4rem var(--titulos); letter-spacing: -.02em; white-space: nowrap; }
+.st-lista { margin: 1.1rem 0 0; padding-left: 1.3rem; list-style: disc; }
+@media (max-width: 480px) { .st-numeros li { grid-template-columns: 1fr; gap: .15rem; } }
