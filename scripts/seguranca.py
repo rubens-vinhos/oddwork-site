@@ -27,6 +27,7 @@ PAGINAS = {
     "obrigado.html": ("", "", ""),
     "p/index.html": ("", "", ""),
     "exemplos/index.html": ("", "", ""),
+    "guarno/index.html": ("", "", ""),
     "clinicas/index.html": ("", "", ""),
     "estetica/index.html": ("", "", ""),
     "academias/index.html": ("", "", ""),
