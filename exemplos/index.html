@@ -6,15 +6,15 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WZRJfWvsnNCPcxzZwvyhovnZGqhZaC+8gPGPRbx6wTk=' 'sha256-/kEwwNV9wdfX4590Zq58YWP3Meyj87cfIKZHn7FHAzY=' 'sha256-hE6aCjUnZrQviqKf8EFqD8LOh6xHukQ5qPN5kxMtIsA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; manifest-src 'self'; frame-src 'none'; connect-src 'self' https://ydikcvrdpziwtgjabhnx.supabase.co; form-action 'self'; base-uri 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Exemplos de marcações e cobranças automáticas · Oddwork</title>
+  <title>Exemplos de sites feitos pela Oddwork</title>
   <script src="/assets/moldura.js?v=2"></script>
-  <meta name="description" content="Como fica uma clínica, um estúdio de estética, uma academia e uma escola com a Oddwork: marcações, lembretes no WhatsApp e cobranças automáticas.">
+  <meta name="description" content="Três sites no ar feitos pela Oddwork: Motirõ Clube de Canoa, Guarno e O Bom Vinho. Abra e veja como ficaram.">
   <link rel="canonical" href="https://theoddwork.com/exemplos/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Oddwork">
   <meta property="og:url" content="https://theoddwork.com/exemplos/">
-  <meta property="og:title" content="Exemplos de marcações e cobranças automáticas">
-  <meta property="og:description" content="Como fica uma clínica, um estúdio de estética, uma academia e uma escola com a Oddwork.">
+  <meta property="og:title" content="Exemplos de sites feitos pela Oddwork">
+  <meta property="og:description" content="Três sites no ar feitos pela Oddwork: Motirõ Clube de Canoa, Guarno e O Bom Vinho. Abra e veja como ficaram.">
   <meta property="og:image" content="https://theoddwork.com/assets/partilha.png">
   <meta property="og:locale" content="pt_PT">
   <meta name="twitter:card" content="summary_large_image">
@@ -37,7 +37,7 @@
   </script>
   <link rel="stylesheet" href="/assets/transicao.css?v=2">
   <link rel="stylesheet" href="/assets/chuva.css?v=1">
-  <link rel="stylesheet" href="/exemplos/exemplos.css?v=2">
+  <link rel="stylesheet" href="/exemplos/exemplos.css?v=3">
 </head>
 <body class="lp lp-exemplos">
   <div class="carregador" data-carregador aria-hidden="true">
@@ -74,33 +74,36 @@
     <main class="ex" id="conteudo">
       <header class="ex-cabeca">
         <h1>Exemplos</h1>
-        <p>Como fica o dia a dia com a Oddwork, em quatro tipos de negócio.</p>
+        <p>Sites feitos por nós. Abra e veja como ficaram.</p>
       </header>
 
-      <div class="ex-abas" role="tablist" aria-label="Tipo de negócio">
-        <span class="ex-abas__marca" aria-hidden="true"></span>
-        <button role="tab" id="aba-clinica" aria-controls="ex-palco" aria-selected="true" data-aba="clinica">Clínica</button>
-        <button role="tab" id="aba-estetica" aria-controls="ex-palco" aria-selected="false" data-aba="estetica" tabindex="-1">Estética</button>
-        <button role="tab" id="aba-academia" aria-controls="ex-palco" aria-selected="false" data-aba="academia" tabindex="-1">Academia</button>
-        <button role="tab" id="aba-ensino" aria-controls="ex-palco" aria-selected="false" data-aba="ensino" tabindex="-1">Ensino</button>
-      </div>
-
-      <section class="ex-palco" id="ex-palco" role="tabpanel" aria-labelledby="aba-clinica" aria-live="polite">
-        <div class="ex-tel" aria-label="Conversa no WhatsApp">
-          <div class="ex-tel__topo"><span class="ex-tel__foto" aria-hidden="true"><svg viewBox="-420 -420 840 840" fill="currentColor"><use href="#simbolo"/></svg></span><span><b data-ex="negocio">Clínica</b><small>WhatsApp oficial</small></span></div>
-          <ol class="ex-chat" data-ex="chat"></ol>
-        </div>
-        <div class="ex-info">
-          <h2 data-ex="titulo">Clínica</h2>
-          <ul class="ex-pontos" data-ex="pontos"></ul>
-          <div class="ex-painel">
-            <div class="ex-painel__cabeca"><span data-ex="painel-titulo">Hoje</span><small>Painel do dono</small></div>
-            <ul data-ex="painel"></ul>
+      <ul class="ex-sites">
+        <li class="ex-site">
+          <a class="ex-site__img" href="https://www.canoamotiro.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/exemplos/img/motiro.webp" alt="Página inicial do Motirõ: o logótipo do clube sobre o mar ao pôr do sol" width="1200" height="750" fetchpriority="high"></a>
+          <div class="ex-site__texto">
+            <h2>Motirõ Clube de Canoa</h2>
+            <p>Clube de canoa havaiana em Itajaí, no Brasil. Planos com preço à vista, inscrição e aula experimental.</p>
+            <a class="ex-site__link" href="https://www.canoamotiro.com/" target="_blank" rel="noopener" data-rastrear="exemplos-motiro">canoamotiro.com</a>
           </div>
-        </div>
-      </section>
+        </li>
+        <li class="ex-site">
+          <a class="ex-site__img" href="https://guarno.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/exemplos/img/guarno.webp" alt="Página inicial do Guarno: «O mercado de bots prontos a revender»" width="1200" height="750" loading="lazy"></a>
+          <div class="ex-site__texto">
+            <h2>Guarno</h2>
+            <p>Loja de bots para mensagens, comunidades, negócios e conteúdo, com catálogo e carrinho. Versão de demonstração.</p>
+            <a class="ex-site__link" href="https://guarno.com/" target="_blank" rel="noopener" data-rastrear="exemplos-guarno">guarno.com</a>
+          </div>
+        </li>
+        <li class="ex-site">
+          <a class="ex-site__img" href="https://obomvinho.com/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/exemplos/img/vinho.webp" alt="Página inicial de O Bom Vinho: «Vinho é arte. E é para todos.»" width="1200" height="750" loading="lazy"></a>
+          <div class="ex-site__texto">
+            <h2>O Bom Vinho</h2>
+            <p>Curadoria de vinhos, clube privado e consultoria, por um sommelier no Porto.</p>
+            <a class="ex-site__link" href="https://obomvinho.com/" target="_blank" rel="noopener" data-rastrear="exemplos-vinho">obomvinho.com</a>
+          </div>
+        </li>
+      </ul>
 
-      <p class="ex-nota">Exemplos ilustrativos, com nomes e horários fictícios.</p>
       <nav class="ex-setores" aria-label="Saber mais por tipo de negócio">
         <a href="/clinicas/">Para clínicas</a>
         <a href="/estetica/">Para estética</a>
@@ -138,6 +141,5 @@
   <script src="/config.js"></script>
   <script src="/anuncios.js"></script>
   <script src="/rastreio.js"></script>
-  <script src="/exemplos/exemplos.js?v=2"></script>
 </body>
 </html>

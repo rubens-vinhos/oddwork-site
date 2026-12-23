@@ -95,3 +95,20 @@
 /* Ligações para as páginas de cada tipo de negócio */
 .ex-setores { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.6rem; margin-top: 1.2rem; }
 .ex-setores a { color: #FF9A5C; }
+
+/* Sites reais: imagem grande e, ao lado, o que é cada um */
+.ex-sites { display: grid; gap: 4rem; margin: 3.4rem 0 4.5rem; padding: 0; list-style: none; }
+.ex-site { display: grid; grid-template-columns: 1.7fr 1fr; gap: 2.8rem; align-items: center; }
+.ex-site__img { display: block; overflow: hidden; border-radius: 1rem; box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 30px 60px -34px rgba(0,0,0,.9); }
+.ex-site__img img { display: block; width: 100%; height: auto; transition: transform .5s cubic-bezier(.2,.85,.25,1); }
+.ex-site__img:hover img { transform: scale(1.02); }
+.ex-site h2 { font: 600 clamp(1.5rem, 2.6vw, 1.9rem)/1.15 var(--titulos); letter-spacing: -.025em; }
+.ex-site p { margin: .8rem 0 0; color: #C9CFDD; font-size: 1.02rem; }
+.ex-site__link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .6rem; color: #FF9A5C; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+.ex-site__link:hover { color: #fff; }
+.ex-site__link:focus-visible { outline: 2px solid #FF9A5C; outline-offset: 3px; border-radius: .3rem; }
+@media (max-width: 760px) {
+  .ex-sites { gap: 2.8rem; margin: 2.2rem 0 3.2rem; }
+  .ex-site { grid-template-columns: 1fr; gap: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ex-site__img img { transition: none; } .ex-site__img:hover img { transform: none; } }

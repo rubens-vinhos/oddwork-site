@@ -33,7 +33,7 @@ Factos principais:
 ## Ver e experimentar
 
 - [Página inicial](https://theoddwork.com/): diagnóstico grátis, preços e perguntas
-- [Exemplos](https://theoddwork.com/exemplos/): como fica o dia a dia em quatro tipos de negócio (nomes e horários fictícios)
+- [Exemplos](https://theoddwork.com/exemplos/): sites feitos pela Oddwork (Motirõ Clube de Canoa, Guarno e O Bom Vinho)
 - [Avaliador de sites](https://theoddwork.com/avaliador/): notas grátis de design, SEO e segurança para qualquer site
 
 ## Optional
