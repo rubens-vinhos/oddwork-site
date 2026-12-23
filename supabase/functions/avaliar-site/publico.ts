@@ -11,7 +11,7 @@ async function json(url: string, prazo: number, opcoes: RequestInit = {}) {
 
 // Guarda as respostas das listas 6 horas, para não as consultar a cada avaliação.
 const memoria = new Map<string, { em: number; v: unknown }>();
-async function lembrar<T>(chave: string, buscar: () => Promise<T | null>): Promise<T | null> {
+export async function lembrar<T>(chave: string, buscar: () => Promise<T | null>): Promise<T | null> {
   const antes = memoria.get(chave);
   if (antes && Date.now() - antes.em < 21_600_000) return antes.v as T;
   const v = await buscar();

@@ -7,10 +7,12 @@
 // Com { imagem } no pedido, olha para a imagem da página e avalia o aspeto com o Gemini (segredo GEMINI_API_KEY).
 // Não procura ficheiros escondidos, não testa palavras-passe nem tenta entrar em lado nenhum. Não guarda nada.
 import { parseHTML } from "npm:linkedom@0.18.12"; // leitura linear, mesmo com HTML feito para a bloquear
-import { certificado, chavesExpostas, falhasConhecidas, naListaNegra, programas, registado, terceiros, tlsAntigo } from "./publico.ts";
+import { certificado, chavesExpostas, falhasConhecidas, lembrar, naListaNegra, programas, registado, terceiros, tlsAntigo } from "./publico.ts";
 
 const ORIGENS = ["https://theoddwork.com"];
 const AGENTE = "Mozilla/5.0 (compatible; OddworkAvaliador/1.0; +https://theoddwork.com/avaliador/)";
+// Para sites que mandam uma página diferente aos telemóveis: diz que é um telemóvel, mas continua a identificar-se.
+const AGENTE_TEL = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 (compatible; OddworkAvaliador/1.0; +https://theoddwork.com/avaliador/)";
 
 // Travões (por instância): 14 pedidos por visitante em 5 minutos (2 por avaliação) e 1000 no total por dia.
 const pedidos = new Map<string, number[]>();
@@ -31,8 +33,14 @@ class Aviso extends Error {}
 
 // ---------- Rede: só endereços públicos ----------
 async function dns(nome: string, tipo: string): Promise<string[] | null> {
+  const l = await consultar("https://dns.google/resolve", nome, tipo);
+  // Um registo acabado de criar pode ainda não estar num dos serviços: antes de dizer que falta, pergunta a outro.
+  if (l?.length !== 0 || tipo === "A" || tipo === "AAAA") return l;
+  return (await consultar("https://cloudflare-dns.com/dns-query", nome, tipo)) ?? l;
+}
+async function consultar(servico: string, nome: string, tipo: string): Promise<string[] | null> {
   try {
-    const r = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(nome)}&type=${tipo}`, { signal: AbortSignal.timeout(4_000) });
+    const r = await fetch(`${servico}?name=${encodeURIComponent(nome)}&type=${tipo}`, { headers: { accept: "application/dns-json" }, signal: AbortSignal.timeout(4_000) });
     if (!r.ok) return null;
     const j = await r.json();
     if (j.Status !== 0 && j.Status !== 3) return null; // 3 = não existe; o resto é falha da consulta
@@ -73,7 +81,7 @@ async function confirmar(u: URL, vistos: Vistos): Promise<string[] | null> {
 // Pedido HTTP feito diretamente ao IP confirmado. O fetch voltaria a consultar o DNS e, entre as duas
 // consultas, o dono do domínio podia trocá-lo por um endereço interno. O certificado é validado para o nome.
 type Resposta = { estado: number; h: Headers; corpo: Uint8Array; cortado: boolean; ms: number };
-async function pedir(u: URL, vistos: Vistos, limite: number, sinal: AbortSignal): Promise<Resposta> {
+async function pedir(u: URL, vistos: Vistos, limite: number, sinal: AbortSignal, agente = AGENTE): Promise<Resposta> {
   const ips = await confirmar(u, vistos);
   if (!ips) throw new Aviso("endereço");
   let con: Deno.Conn | undefined;
@@ -96,7 +104,7 @@ async function pedir(u: URL, vistos: Vistos, limite: number, sinal: AbortSignal)
       con = tls;
       await tls.handshake();
     }
-    const envio = new TextEncoder().encode(`GET ${u.pathname}${u.search} HTTP/1.1\r\nHost: ${u.hostname}\r\nUser-Agent: ${AGENTE}\r\n` +
+    const envio = new TextEncoder().encode(`GET ${u.pathname}${u.search} HTTP/1.1\r\nHost: ${u.hostname}\r\nUser-Agent: ${agente}\r\n` +
       "Accept: text/html,text/css,*/*;q=0.8\r\nAccept-Language: pt-PT,pt;q=0.9,en;q=0.6\r\nAccept-Encoding: gzip\r\nConnection: close\r\n\r\n");
     for (let n = 0; n < envio.length;) n += await con.write(envio.subarray(n));
     return await receber(con, limite);
@@ -193,11 +201,11 @@ function juntar(partes: Uint8Array[], total: number) {
 }
 
 type Pagina = { url: URL; estado: number; h: Headers; texto: string; ms: number; cortado: boolean };
-async function abrir(inicio: URL, vistos: Vistos, limite = 1_500_000, prazo = 9_000, saltos = 5): Promise<Pagina> {
+async function abrir(inicio: URL, vistos: Vistos, limite = 1_500_000, prazo = 9_000, saltos = 5, agente = AGENTE): Promise<Pagina> {
   let u = inicio;
   const sinal = AbortSignal.timeout(prazo);
   for (let i = 0; i <= saltos; i++) {
-    const r = await pedir(u, vistos, limite, sinal);
+    const r = await pedir(u, vistos, limite, sinal, agente);
     const destino = r.h.get("location");
     if (r.estado >= 300 && r.estado < 400 && destino) { u = new URL(destino, u); continue; }
     return { url: u, estado: r.estado, h: r.h, texto: decifrar(r), ms: r.ms, cortado: r.cortado };
@@ -227,35 +235,45 @@ function dominioPrincipal(h: string) {
   const p = h.split(".");
   return p.slice(/^(com?|org|net|gov|edu|ac|nom)$/.test(p.at(-2) ?? "") && p.at(-1)!.length === 2 ? -3 : -2).join(".");
 }
-// Lugar na lista mundial, 0 se não estiver lá, null se a consulta falhou.
-async function popularidade(d: string): Promise<number | null> {
-  try {
-    const r = await fetch(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(d)}`, { signal: AbortSignal.timeout(5_000) });
-    if (!r.ok) return null;
-    const j = await r.json();
-    return Array.isArray(j.ranks) ? Number(j.ranks[0]?.rank ?? 0) : null;
-  } catch { return null; }
+// Estes serviços recusam pedidos muito seguidos (a lista Tranco aceita cerca de um por segundo): espera e insiste.
+async function insistir(url: string, prazo: number): Promise<Response | null> {
+  const fim = Date.now() + prazo;
+  for (let i = 0; Date.now() < fim - 500; i++) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(fim - Date.now()) }).catch(() => null);
+    if (r?.ok) return r;
+    await r?.body?.cancel();
+    if (r && r.status !== 429 && r.status < 500) return null;
+    await new Promise((ok) => setTimeout(ok, 900 + Math.random() * 600));
+  }
+  return null;
 }
-// Anos desde o primeiro registo no Internet Archive, -1 se não houver nenhum, null se a consulta falhou.
-async function idade(d: string): Promise<{ anos: number; desde: string } | null> {
+// Lugar na lista mundial, 0 se não estiver lá, null se a consulta falhou.
+const popularidade = (d: string) => lembrar<number>(`tr:${d}`, async () => {
   try {
-    const r = await fetch(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(d)}&limit=1&fl=timestamp`, { signal: AbortSignal.timeout(6_000) });
-    if (!r.ok) return null;
+    const j = await (await insistir(`https://tranco-list.eu/api/ranks/domain/${encodeURIComponent(d)}`, 7_000))?.json();
+    return Array.isArray(j?.ranks) ? Number(j.ranks[0]?.rank ?? 0) : null;
+  } catch { return null; }
+});
+// Anos desde o primeiro registo no Internet Archive, -1 se não houver nenhum, null se a consulta falhou.
+const idade = (d: string) => lembrar<{ anos: number; desde: string }>(`ar:${d}`, async () => {
+  try {
+    const r = await insistir(`https://web.archive.org/cdx/search/cdx?url=${encodeURIComponent(d)}&limit=1&fl=timestamp`, 8_000);
+    if (!r) return null;
     const q = (await r.text()).trim();
     if (!q) return { anos: -1, desde: "" };
     if (!/^\d{14}$/.test(q)) return null;
     const data = new Date(`${q.slice(0, 4)}-${q.slice(4, 6)}-${q.slice(6, 8)}`);
     return { anos: (Date.now() - data.getTime()) / 31_557_600_000, desde: q.slice(0, 4) };
   } catch { return null; }
-}
-
+});
 // Se o domínio foi registado depois da primeira página arquivada, essa página era de outro dono: conta a data do registo.
 function historia(arquivo: Awaited<ReturnType<typeof idade>>, registo: Date | null) {
   if (!registo) return arquivo && { ...arquivo, recomprado: false, certo: false };
   const anos = (Date.now() - registo.getTime()) / 31_557_600_000;
   // Um mês de folga: o registo e a primeira página podem ser quase do mesmo dia.
   if (arquivo && arquivo.anos > anos + 0.1) return { anos, desde: String(registo.getUTCFullYear()), recomprado: true, certo: true };
-  return arquivo && { ...arquivo, recomprado: false, certo: true };
+  // Sem resposta do arquivo, vale a data do registo.
+  return { ...(arquivo ?? { anos, desde: String(registo.getUTCFullYear()) }), recomprado: false, certo: true };
 }
 
 // O outro endereço do site (com ou sem www). null = está bem ou não deu para saber.
@@ -270,6 +288,7 @@ async function outroEndereco(final: URL, vistos: Vistos): Promise<"falta" | "cer
   } catch (e) { return /NotValidForName|not valid for name/i.test(String(e)) ? "certificado" : null; }
 }
 
+const LARGURA = /width\s*=\s*device-width/i;
 async function avaliar(alvo: URL) {
   const vistos: Vistos = new Map();
   const pontos: Ponto[] = [];
@@ -280,6 +299,10 @@ async function avaliar(alvo: URL) {
     const estado: Estado = valor >= 0.75 ? "bem" : valor >= 0.35 ? "aviso" : "falha";
     pontos.push({ area: "seo", peso, estado, titulo, texto, valor, presenca: true, ...(estado === "bem" ? {} : { corrigir }) });
   };
+
+  // Um serviço que não respondeu: diz-se, em vez de o ponto desaparecer, e fica fora da nota.
+  let porConfirmar = false;
+  const semResposta = (titulo: string, texto: string) => { porConfirmar = true; ponto("seo", 0, "aviso", titulo, `${texto} Este ponto ficou fora da nota.`, "Avalie outra vez daqui a uns minutos."); };
 
   // 1. A página: primeiro com ligação segura, depois sem.
   let pag: Pagina | null = null, httpsOk = true;
@@ -338,7 +361,7 @@ async function avaliar(alvo: URL) {
   const proprios = codigos.filter((c) => dominioPrincipal(c.url.hostname) === principal).slice(0, 6);
   const usados = programas(html, todos("meta").filter((e) => /^generator$/i.test(e.getAttribute("name") ?? "")).map((e) => (e.getAttribute("content") ?? "").slice(0, 200)),
     [...codigos.map((c) => c.url.href), ...rel("stylesheet").slice(0, 200).map((e) => morada(e.getAttribute("href") ?? "")?.href ?? "")]);
-  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, arquivo, js, vereditos, perigoso, prazo, registo, outro, antigo, ds, caa, contactoSeg, perdida] = await Promise.all([
+  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, arquivo, js, vereditos, perigoso, prazo, registo, outro, antigo, ds, caa, contactoSeg, perdida, noTelemovel] = await Promise.all([
     httpsOk ? (async () => {
       let u = new URL(`http://${final.hostname}/`);
       for (let i = 0; i < 4; i++) {
@@ -367,6 +390,8 @@ async function avaliar(alvo: URL) {
     proprio ? dns(dominio, "CAA").then((l) => (l && !l.length && dominio !== principal ? dns(principal, "CAA") : l)) : null,
     abrir(new URL("/.well-known/security.txt", base), vistos, 20_000, 5_000).catch(vazio),
     abrir(new URL("/pagina-que-nao-existe-oddwork", base), vistos, 200_000, 5_000).catch(vazio),
+    LARGURA.test(meta("viewport")) ? true : abrir(final, vistos, 1_500_000, 6_000, 5, AGENTE_TEL)
+      .then((r) => [...parseHTML(r.texto).document.querySelectorAll("meta[name]")].some((e) => /^viewport$/i.test(e.getAttribute("name") ?? "") && LARGURA.test(e.getAttribute("content") ?? ""))).catch(() => false),
   ]);
   const estilos = [...css, ...todos("style").map((e) => e.textContent ?? "")].join("\n").slice(0, 2_000_000);
   const { regras, medias } = lerCss(estilos);
@@ -549,28 +574,28 @@ async function avaliar(alvo: URL) {
   const internas = new Set(todos("a[href]").slice(0, 3_000).map((e) => { try { const u = new URL(e.getAttribute("href"), final); return u.hostname.replace(/^www\./, "") === dominio ? u.pathname : ""; } catch { return ""; } }).filter(Boolean)).size;
   paginas = Math.max(paginas, internas, 1);
   const contadas = paginas >= 1000 ? "mais de 1000 páginas" : paginas === 1 ? "1 página" : `cerca de ${paginas} páginas`;
-  presenca(35, paginas >= 500 ? 1 : paginas >= 150 ? 0.85 : paginas >= 50 ? 0.65 : paginas >= 20 ? 0.45 : paginas >= 8 ? 0.2 : 0.05,
+  presenca(10, paginas >= 500 ? 1 : paginas >= 150 ? 0.85 : paginas >= 50 ? 0.65 : paginas >= 20 ? 0.45 : paginas >= 8 ? 0.2 : 0.05,
     paginas >= 150 ? "Muitas páginas para o Google mostrar" : paginas >= 20 ? "Podia ter mais páginas" : "Poucas páginas para aparecer no Google",
     `Encontrámos ${contadas}. Cada página é uma oportunidade de responder a uma pesquisa.`,
     "Crie uma página para cada serviço, cada zona onde trabalha e cada pergunta que os clientes fazem.");
   if (lugar !== null) {
     const lugarTexto = lugar.toLocaleString("pt-PT");
-    presenca(35, !lugar ? 0 : lugar <= 100_000 ? 1 : lugar <= 400_000 ? 0.85 : 0.7,
+    presenca(8, !lugar ? 0 : lugar <= 100_000 ? 1 : lugar <= 400_000 ? 0.85 : 0.7,
       !lugar ? "Ainda é pouco conhecido" : lugar <= 400_000 ? "É um site conhecido" : "Já tem algum movimento",
       lugar ? `Está em ${lugarTexto}.º lugar na lista dos sites mais populares do mundo.` : `${principal} não está no primeiro milhão de sites mais populares. É normal num negócio pequeno, mas os sites conhecidos partem com vantagem no Google.`,
       "Consiga ligações de outros sites: diretórios, parceiros, imprensa local e o Perfil da Empresa no Google.");
-  }
+  } else semResposta("Não conseguimos ver se é conhecido", "A lista dos sites mais populares não respondeu a tempo.");
   const vida = historia(arquivo, registo);
   if (vida) {
     const a = vida.anos;
-    presenca(30, a < 0 ? 0.1 : a < 0.5 ? 0.05 : a < 1 ? 0.2 : a < 3 ? 0.45 : a < 6 ? 0.75 : 1,
+    presenca(7, a < 0 ? 0.1 : a < 0.5 ? 0.05 : a < 1 ? 0.2 : a < 3 ? 0.45 : a < 6 ? 0.75 : 1,
       a >= 3 ? "Site com história" : "Site recente",
       a < 0 ? "Não há registos antigos deste endereço."
         : vida.recomprado ? `O domínio foi registado em ${vida.desde}. Há páginas mais antigas neste endereço, mas são de antes desse registo e não contam.`
         : a < 1 ? `O primeiro registo público é de ${vida.desde}. Um site novo demora meses a ganhar a confiança do Google.`
         : vida.certo ? `Existe, pelo menos, desde ${vida.desde}.` : `Há páginas neste endereço desde ${vida.desde}. Se comprou o domínio depois disso, podem ser de um dono anterior.`,
       "Isto só o tempo resolve. Publique com regularidade para o Google voltar mais vezes.");
-  }
+  } else semResposta("Não conseguimos ver há quantos anos existe", "O arquivo da internet não respondeu a tempo.");
   if (outro) {
     const nome = final.hostname.startsWith("www.") ? dominio : `www.${dominio}`;
     if (outro === "bem") ponto(O, 4, "bem", "Abre com e sem www", `${nome} vai dar a ${final.hostname}.`);
@@ -592,7 +617,7 @@ async function avaliar(alvo: URL) {
   // ----- Design -----
   const D = "design" as const;
   const janela = meta("viewport");
-  /width\s*=\s*device-width/i.test(janela) ? ponto(D, 22, "bem", "Preparado para o telemóvel", "A página ajusta-se à largura do ecrã.")
+  noTelemovel ? ponto(D, 22, "bem", "Preparado para o telemóvel", "A página ajusta-se à largura do ecrã.")
     : ponto(D, 22, "falha", "Não está preparado para o telemóvel", "No telemóvel aparece tudo em ponto pequeno.", "Acrescente a etiqueta viewport e adapte a página a ecrãs pequenos.");
   if (/user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*1(\.0+)?\b/i.test(janela)) ponto(D, 6, "aviso", "Não deixa aumentar a página", "Quem vê mal não consegue fazer zoom.", "Retire user-scalable=no e maximum-scale da etiqueta viewport.");
   if (estilosLidos && estilos.length > 500) {
@@ -611,7 +636,8 @@ async function avaliar(alvo: URL) {
     const nomeDe = (e: any) => `${e?.textContent ?? ""} ${e?.getAttribute("aria-label") ?? ""} ${e?.getAttribute("title") ?? ""} ${e?.getAttribute("value") ?? ""}`.replace(/\s+/g, " ").trim();
     const clicaveis = todos("a[href],button,input[type=submit]").slice(0, 3_000);
     const ACAO = /\b(marcar?|marque|agend\w+|reserv\w+|compr\w+|encomend\w+|pedir|peça|solicit\w+|orçamento|contact\w+|contat\w+|fal(ar|e)|ligu?e?r?|experiment\w+|começ\w+|inscrev\w+|aderir|subscrev\w+|assin\w+|adicionar|carrinho|simul\w+|diagnóstico|book|buy|shop|get|start|try|contact|sign up|order|request|quote|reservar?|pide|empezar|add to (?:cart|bag|basket)|join|subscribe|see (?:the|our|all|plans|pricing)|view (?:the|our|all|plans|pricing)|explore|discover|learn more|download|schedule|apply|register|hire|call (?:us|now))\b/i;
-    clicaveis.some((e) => ACAO.test(nomeDe(e))) ? ponto(D, 12, "bem", "Diz ao visitante o que fazer", "Há um botão ou link com uma ação clara.")
+    const pesquisa = todos('input[type="search"],form[role="search"],form[action*="search"] input[name="q"],form[action*="search"] textarea[name="q"]').length > 0;
+    clicaveis.some((e) => ACAO.test(nomeDe(e))) || pesquisa ? ponto(D, 12, "bem", "Diz ao visitante o que fazer", pesquisa ? "Há uma ação clara: um botão, um link ou uma caixa de pesquisa." : "Há um botão ou link com uma ação clara.")
       : ponto(D, 12, "falha", "Não se percebe qual é o próximo passo", "Não encontrámos um botão com uma ação clara.", "Ponha um botão bem visível no topo, como «Marcar consulta» ou «Pedir orçamento».");
     const links = todos("a[href]").map((e) => e.getAttribute("href") ?? "");
     links.some((l) => /^(tel:|mailto:|sms:)|wa\.me|api\.whatsapp|contact|contat|contac|cdn-cgi\/l\/email/i.test(l)) || clicaveis.some((e) => /whatsapp|conta(c|ct)?to|contact|telefon/i.test(nomeDe(e))) ? ponto(D, 8, "bem", "Contacto à mão", "Há telefone, email, WhatsApp ou página de contactos.")
@@ -645,14 +671,15 @@ async function avaliar(alvo: URL) {
   if (icone !== null) icone ? ponto(D, 4, "bem", "Tem ícone no separador", "O site reconhece-se entre os outros separadores.")
     : ponto(D, 4, "aviso", "Sem ícone no separador", "O browser mostra um ícone genérico.", "Acrescente um favicon com o seu símbolo.");
 
-  // SEO: 35% preparação da página, 65% presença. Uma página perfeita que ninguém conhece não aparece no Google.
+  // SEO: 75% preparação da página, 25% presença (10 páginas, 8 popularidade, 7 idade).
+  // A popularidade e a idade pesam pouco: quase todos os negócios pequenos as perdem e não as podem mudar já.
   const grupo = (f: (p: Ponto) => boolean, parte: number) => {
     const l = pontos.filter(f), max = l.reduce((s, p) => s + p.peso, 0);
     let perdido = 0;
     for (const p of l) { p.perde = Math.round(1000 * parte * p.peso * (1 - p.valor) / max) / 10; perdido += p.perde; }
     return 100 * parte - perdido;
   };
-  let seo = grupo((p) => p.area === "seo" && !p.presenca, 0.35) + grupo((p) => p.area === "seo" && !!p.presenca, 0.65);
+  let seo = grupo((p) => p.area === "seo" && !p.presenca, 0.75) + grupo((p) => p.area === "seo" && !!p.presenca, 0.25);
   if (semIndice || fechado) seo = Math.min(seo, 10);
   const notas = {
     design: Math.round(grupo((p) => p.area === "design", 1)), seo: Math.round(Math.max(0, seo)),
@@ -667,7 +694,7 @@ async function avaliar(alvo: URL) {
     icone: imagem(icones.at(-1)?.getAttribute("href") ?? "/favicon.ico"), capa: imagem(meta("og:image") || meta("twitter:image")),
     cor: /^#[0-9a-f]{3,8}$/i.test(meta("theme-color")) ? meta("theme-color") : "",
   };
-  return { site, notas, incompleto: montado, pontos: pontos.map(({ valor: _, presenca: __, ...p }) => p) };
+  return { site, notas, incompleto: montado, porConfirmar, pontos: pontos.map(({ valor: _, presenca: __, ...p }) => p) };
 }
 
 // ---------- Aspeto: o Gemini olha para a imagem da página ----------
@@ -748,7 +775,7 @@ async function aspeto(endereco: string) {
         const n = Math.min(10, Math.max(0, Number(j[k].nota)));
         if (!Number.isFinite(n)) throw 0;
         const estado: Estado = n >= 7.5 ? "bem" : n >= 5 ? "aviso" : "falha";
-        return { area: "design", estado, titulo: `${titulo}: ${n} em 10`, texto: String(j[k].porque).slice(0, 300), ...(n < 9 ? { corrigir: String(j[k].melhorar).slice(0, 300) } : {}), perde: 20 - n * 2 };
+        return { area: "design", estado, titulo: `${titulo}: ${n} em 10`, texto: String(j[k].porque).slice(0, 300), ...(n < 9 ? { corrigir: String(j[k].melhorar).slice(0, 300) } : {}), perde: estado === "bem" ? 0 : 20 - n * 2 }; // o que está bem não tira pontos
       });
       return { valida: true, nota: Math.round(100 - pontos.reduce((s, p) => s + p.perde, 0)), pontos };
     } catch { falhas.push(`${modelo} resposta`); }
@@ -897,7 +924,7 @@ Deno.serve(async (req) => {
   try {
     const r = await avaliar(alvo);
     if (guardado.size > 200) guardado.clear();
-    guardado.set(chave, { em: Date.now(), r });
+    if (!r.porConfirmar) guardado.set(chave, { em: Date.now(), r }); // o que ficou por confirmar volta a tentar-se
     return resposta(r);
   } catch (e) {
     if (e instanceof Aviso) return resposta({ erro: e.message }, 422);
