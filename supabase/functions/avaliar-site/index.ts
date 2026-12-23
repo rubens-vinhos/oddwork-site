@@ -1,12 +1,13 @@
 // Avaliador de sites (/avaliador/): lê a página inicial de um site e dá notas a design, SEO e segurança.
 // Publicada no projeto Supabase "theodd-news" (xywgqvwuhlgfuzeypbqd). Função pública, sem login (Verify JWT desligado).
-// Só faz o que um visitante normal faz: abre a página, os estilos, o robots.txt, o sitemap e consulta o DNS.
+// Só faz o que um visitante normal faz: abre a página, os estilos, o robots.txt, o sitemap, o security.txt e uma
+// página que não existe, consulta o DNS e vê que versões de ligação segura o servidor aceita.
 // As versões dos programas que o site mostra são comparadas com listas públicas de falhas (ver publico.ts).
-// A presença no Google é estimada com dados públicos: lista Tranco (popularidade) e Internet Archive (idade).
+// A presença no Google é estimada com dados públicos: lista Tranco (popularidade), Internet Archive e registo do domínio (idade).
 // Com { imagem } no pedido, olha para a imagem da página e avalia o aspeto com o Gemini (segredo GEMINI_API_KEY).
 // Não procura ficheiros escondidos, não testa palavras-passe nem tenta entrar em lado nenhum. Não guarda nada.
 import { parseHTML } from "npm:linkedom@0.18.12"; // leitura linear, mesmo com HTML feito para a bloquear
-import { certificado, chavesExpostas, falhasConhecidas, naListaNegra, programas, terceiros } from "./publico.ts";
+import { certificado, chavesExpostas, falhasConhecidas, naListaNegra, programas, registado, terceiros, tlsAntigo } from "./publico.ts";
 
 const ORIGENS = ["https://theoddwork.com"];
 const AGENTE = "Mozilla/5.0 (compatible; OddworkAvaliador/1.0; +https://theoddwork.com/avaliador/)";
@@ -35,7 +36,7 @@ async function dns(nome: string, tipo: string): Promise<string[] | null> {
     if (!r.ok) return null;
     const j = await r.json();
     if (j.Status !== 0 && j.Status !== 3) return null; // 3 = não existe; o resto é falha da consulta
-    const n = ({ A: 1, AAAA: 28, MX: 15, TXT: 16 } as Record<string, number>)[tipo];
+    const n = ({ A: 1, AAAA: 28, MX: 15, TXT: 16, DS: 43, CAA: 257 } as Record<string, number>)[tipo];
     return (j.Answer ?? []).filter((a: { type: number }) => a.type === n).map((a: { data: string }) => a.data.replace(/"\s*"/g, "").replace(/^"|"$/g, ""));
   } catch { return null; }
 }
@@ -248,6 +249,27 @@ async function idade(d: string): Promise<{ anos: number; desde: string } | null>
   } catch { return null; }
 }
 
+// Se o domínio foi registado depois da primeira página arquivada, essa página era de outro dono: conta a data do registo.
+function historia(arquivo: Awaited<ReturnType<typeof idade>>, registo: Date | null) {
+  if (!registo) return arquivo && { ...arquivo, recomprado: false, certo: false };
+  const anos = (Date.now() - registo.getTime()) / 31_557_600_000;
+  // Um mês de folga: o registo e a primeira página podem ser quase do mesmo dia.
+  if (arquivo && arquivo.anos > anos + 0.1) return { anos, desde: String(registo.getUTCFullYear()), recomprado: true, certo: true };
+  return arquivo && { ...arquivo, recomprado: false, certo: true };
+}
+
+// O outro endereço do site (com ou sem www). null = está bem ou não deu para saber.
+async function outroEndereco(final: URL, vistos: Vistos): Promise<"falta" | "certificado" | "repetido" | "bem" | null> {
+  const nome = final.hostname.startsWith("www.") ? final.hostname.slice(4) : `www.${final.hostname}`;
+  const [a, b] = await Promise.all([dns(nome, "A"), dns(nome, "AAAA")]);
+  if (!a || !b) return null;
+  if (!a.length && !b.length) return "falta";
+  try {
+    const r = await abrir(new URL(`https://${nome}/`), vistos, 1_000, 5_000);
+    return r.url.hostname === final.hostname ? "bem" : r.url.hostname === nome && r.estado < 400 ? "repetido" : null;
+  } catch (e) { return /NotValidForName|not valid for name/i.test(String(e)) ? "certificado" : null; }
+}
+
 async function avaliar(alvo: URL) {
   const vistos: Vistos = new Map();
   const pontos: Ponto[] = [];
@@ -311,10 +333,12 @@ async function avaliar(alvo: URL) {
 
   // 2. O resto em paralelo, para demorar poucos segundos.
   const principal = dominioPrincipal(dominio);
+  const proprio = !PARTILHADO.test(dominio); // em plataformas partilhadas, o domínio não é do dono do site
+  const raiz = proprio && dominio === principal;
   const proprios = codigos.filter((c) => dominioPrincipal(c.url.hostname) === principal).slice(0, 6);
   const usados = programas(html, todos("meta").filter((e) => /^generator$/i.test(e.getAttribute("name") ?? "")).map((e) => (e.getAttribute("content") ?? "").slice(0, 200)),
     [...codigos.map((c) => c.url.href), ...rel("stylesheet").slice(0, 200).map((e) => morada(e.getAttribute("href") ?? "")?.href ?? "")]);
-  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, vida, js, vereditos, perigoso, prazo] = await Promise.all([
+  const [paraSeguro, robots, mapaDireto, css, mx, spf, dmarc, icone, lugar, arquivo, js, vereditos, perigoso, prazo, registo, outro, antigo, ds, caa, contactoSeg, perdida] = await Promise.all([
     httpsOk ? (async () => {
       let u = new URL(`http://${final.hostname}/`);
       for (let i = 0; i < 4; i++) {
@@ -335,6 +359,14 @@ async function avaliar(alvo: URL) {
     Promise.all(proprios.map((c) => abrir(c.url, vistos, 900_000, 5_000).then((r) => (r.estado < 400 ? r.texto : "")).catch(() => ""))),
     falhasConhecidas(usados), naListaNegra(final.hostname),
     httpsOk ? confirmar(new URL(`https://${final.hostname}/`), vistos).then((ips) => (ips ? certificado(ips[0], final.hostname) : null)) : null,
+    proprio ? registado(principal) : null,
+    raiz ? outroEndereco(final, vistos) : null,
+    httpsOk ? confirmar(new URL(`https://${final.hostname}/`), vistos).then((ips) => (ips ? tlsAntigo(ips[0], final.hostname) : null)) : null,
+    proprio ? dns(principal, "DS") : null,
+    // O CAA procura-se no endereço e, se não houver, no domínio principal.
+    proprio ? dns(dominio, "CAA").then((l) => (l && !l.length && dominio !== principal ? dns(principal, "CAA") : l)) : null,
+    abrir(new URL("/.well-known/security.txt", base), vistos, 20_000, 5_000).catch(vazio),
+    abrir(new URL("/pagina-que-nao-existe-oddwork", base), vistos, 200_000, 5_000).catch(vazio),
   ]);
   const estilos = [...css, ...todos("style").map((e) => e.textContent ?? "")].join("\n").slice(0, 2_000_000);
   const { regras, medias } = lerCss(estilos);
@@ -366,6 +398,12 @@ async function avaliar(alvo: URL) {
   /nosniff/i.test(h.get("x-content-type-options") ?? "")
     ? ponto(S, 5, "bem", "Ficheiros lidos só como aquilo que são", "O cabeçalho nosniff está ativo.")
     : ponto(S, 5, "aviso", "O browser adivinha o tipo dos ficheiros", "Falta o cabeçalho nosniff.", "Acrescente o cabeçalho X-Content-Type-Options: nosniff.", "Se o site aceitar ficheiros, disfarçar código de ficheiro normal e pô-lo a correr no browser de quem visita.");
+  h.get("referrer-policy") || meta("referrer") ? ponto(S, 2, "bem", "Controla o que conta aos outros sites", "Tem uma Referrer-Policy.")
+    : ponto(S, 2, "aviso", "Não diz o que os outros sites ficam a saber", "Falta a Referrer-Policy. Os browsers recentes já escondem quase tudo, os antigos não.", "Acrescente o cabeçalho Referrer-Policy: strict-origin-when-cross-origin.", "Se um site para onde o seu aponta for dele, ver de que página exata vieram os visitantes com browsers antigos.");
+  h.get("permissions-policy") ? ponto(S, 2, "bem", "Limita o acesso à câmara e ao microfone", "Tem uma Permissions-Policy.")
+    : ponto(S, 2, "aviso", "Não limita o acesso à câmara e à localização", "Falta a Permissions-Policy.", "Acrescente o cabeçalho Permissions-Policy: camera=(), microphone=(), geolocation=(), a abrir só o que o site usa.", "Se conseguir meter código no site, pedir a câmara, o microfone ou a localização em seu nome.");
+  if (antigo !== null) antigo ? ponto(S, 4, "aviso", "Aceita ligações seguras antigas", "O servidor ainda aceita TLS 1.0 ou 1.1, versões abandonadas em 2021.", "No alojamento ou na Cloudflare, ponha a versão mínima de TLS em 1.2.", "Numa rede que controle, aproveitar fraquezas já conhecidas destas versões contra quem ainda usa um aparelho antigo.")
+    : ponto(S, 4, "bem", "Só aceita ligações seguras atuais", "Recusa TLS 1.0 e 1.1.");
   if (httpsOk) {
     const misto = todos("script[src],img[src],iframe[src],source[src],video[src],audio[src]").map((e) => e.getAttribute("src") ?? "")
       .concat(rel("stylesheet").map((e) => e.getAttribute("href") ?? "")).filter((u) => /^http:\/\//i.test(u.trim())).length;
@@ -400,6 +438,27 @@ async function avaliar(alvo: URL) {
         : ponto(S, 8, p ? "aviso" : "falha", p ? "Emails falsos são vistos, mas não travados" : "É fácil imitar o seu email", p ? "O DMARC existe, mas só observa: não pede a ninguém que trave os emails falsos." : `Falta o registo DMARC em ${dominio}.`, p ? "Quando os emails legítimos estiverem todos certos, mude o DMARC para quarantine." : "Crie um registo DMARC no DNS. Comece com p=none para ver quem envia e depois suba para quarantine.", `Mandar aos seus clientes uma fatura com o IBAN dele e o remetente @${dominio}.`, true);
     }
   }
+
+  // Um domínio sem email também serve de remetente falso: aqui basta dizer que ninguém envia.
+  else if (mx && raiz) {
+    if (spf) spf.some((t) => /^v=spf1/i.test(t)) ? ponto(S, 3, "bem", "Diz quem pode enviar emails em seu nome", `O registo SPF de ${dominio} existe.`)
+      : ponto(S, 3, "aviso", "Qualquer servidor pode enviar emails em seu nome", `${dominio} não recebe emails, mas pode ser usado como remetente falso. Falta o registo SPF.`, "Se não envia emails deste domínio, crie no DNS o registo TXT «v=spf1 -all».", `Enviar emails em nome de ${dominio} a partir de qualquer servidor.`);
+    if (dmarc) {
+      const p = dmarc.find((t) => /^v=dmarc1/i.test(t))?.match(/;\s*p\s*=\s*(\w+)/i)?.[1]?.toLowerCase();
+      p === "reject" || p === "quarantine" ? ponto(S, 5, "bem", "Emails falsos em seu nome são travados", `O DMARC de ${dominio} está ativo.`)
+        : ponto(S, 5, "aviso", p ? "Emails falsos são vistos, mas não travados" : "É fácil imitar o seu email", p ? "O DMARC existe, mas só observa." : `${dominio} não recebe emails, mas falta o registo DMARC, que manda recusar os falsos.`, `Se não envia emails deste domínio, crie em _dmarc.${dominio} o registo TXT «v=DMARC1; p=reject».`, `Mandar aos seus clientes uma fatura com o IBAN dele e o remetente @${dominio}.`);
+    }
+  }
+  if (ds) ds.length ? ponto(S, 2, "bem", "As respostas do DNS são assinadas", "O DNSSEC está ligado.")
+    : ponto(S, 2, "aviso", "As respostas do DNS não são assinadas", "O DNSSEC está desligado.", "Ligue o DNSSEC onde gere o DNS e, se for outra empresa, copie o registo DS para onde comprou o domínio.", "Falsificar a resposta do DNS e levar alguns visitantes para outro servidor. É raro e difícil.");
+  if (caa) caa.length ? ponto(S, 1, "bem", "Diz quem pode emitir certificados", "Tem um registo CAA.")
+    : ponto(S, 1, "aviso", "Qualquer entidade pode emitir certificados", "Falta o registo CAA no DNS.", "Crie um registo CAA com a entidade que emite o seu certificado. Confirme qual é no alojamento, senão a renovação falha.", "Se enganar uma entidade certificadora menos cuidadosa, obter um certificado válido para o seu endereço.");
+  if (contactoSeg) contactoSeg.estado < 400 && /^contact:/im.test(contactoSeg.texto) ? ponto(S, 1, "bem", "Diz a quem comunicar falhas", "Tem o ficheiro security.txt.")
+    : ponto(S, 1, "aviso", "Não diz a quem comunicar falhas", "Falta o ficheiro /.well-known/security.txt.", "Crie esse ficheiro com uma linha Contact: e outra Expires:. Quem encontrar uma falha sabe como o avisar.");
+  const letrasGoogle = /(?:@import[^;]{0,40}|url\(\s{0,5}["']?)(?:https?:)?\/\/fonts\.(?:googleapis|gstatic)\.com/i.test(estilos) ||
+    todos("link[href]").some((e) => /stylesheet|preload/i.test(e.getAttribute("rel") ?? "") && /^(?:https?:)?\/\/fonts\.(?:googleapis|gstatic)\.com/i.test((e.getAttribute("href") ?? "").trim()));
+  letrasGoogle ? ponto(S, 2, "aviso", "As letras vêm dos servidores da Google", "O endereço IP de cada visitante segue para a Google ao abrir a página, o que conta para o RGPD.", "Guarde os ficheiros das letras no próprio site. O aspeto fica igual e a página depende de menos serviços.")
+    : ponto(S, 0, "bem", "Não pede letras à Google", "Não vimos pedidos ao Google Fonts.");
 
   // Pontos com peso 0 quando está tudo bem: mostram o que foi visto sem subir a nota de ninguém.
   if (perigoso !== null) perigoso ? ponto(S, 30, "falha", "Está numa lista de sites perigosos", "O serviço de DNS seguro da Cloudflare bloqueia este endereço. Costuma acontecer quando um site foi atacado ou usado para burlas, mas também há enganos.", "Peça a quem gere o site para procurar código estranho e, depois de limpo, peça à Cloudflare para rever o bloqueio.", "Já pode estar a usar o seu site para enganar visitantes ou espalhar programas maliciosos.", true)
@@ -501,12 +560,22 @@ async function avaliar(alvo: URL) {
       lugar ? `Está em ${lugarTexto}.º lugar na lista dos sites mais populares do mundo.` : `${principal} não está no primeiro milhão de sites mais populares. É normal num negócio pequeno, mas os sites conhecidos partem com vantagem no Google.`,
       "Consiga ligações de outros sites: diretórios, parceiros, imprensa local e o Perfil da Empresa no Google.");
   }
+  const vida = historia(arquivo, registo);
   if (vida) {
     const a = vida.anos;
     presenca(30, a < 0 ? 0.1 : a < 0.5 ? 0.05 : a < 1 ? 0.2 : a < 3 ? 0.45 : a < 6 ? 0.75 : 1,
       a >= 3 ? "Site com história" : "Site recente",
-      a < 0 ? "Não há registos antigos deste endereço." : a < 1 ? `O primeiro registo público é de ${vida.desde}. Um site novo demora meses a ganhar a confiança do Google.` : `Existe, pelo menos, desde ${vida.desde}.`,
+      a < 0 ? "Não há registos antigos deste endereço."
+        : vida.recomprado ? `O domínio foi registado em ${vida.desde}. Há páginas mais antigas neste endereço, mas são de antes desse registo e não contam.`
+        : a < 1 ? `O primeiro registo público é de ${vida.desde}. Um site novo demora meses a ganhar a confiança do Google.`
+        : vida.certo ? `Existe, pelo menos, desde ${vida.desde}.` : `Há páginas neste endereço desde ${vida.desde}. Se comprou o domínio depois disso, podem ser de um dono anterior.`,
       "Isto só o tempo resolve. Publique com regularidade para o Google voltar mais vezes.");
+  }
+  if (outro) {
+    const nome = final.hostname.startsWith("www.") ? dominio : `www.${dominio}`;
+    if (outro === "bem") ponto(O, 4, "bem", "Abre com e sem www", `${nome} vai dar a ${final.hostname}.`);
+    else if (outro === "repetido") rel("canonical").length || ponto(O, 4, "aviso", "O site existe em dois endereços", `${nome} e ${final.hostname} abrem os dois, sem um levar ao outro.`, `Reencaminhe ${nome} para ${final.hostname}.`);
+    else ponto(O, 4, "falha", `${nome} não abre`, outro === "falta" ? "Esse endereço não existe no DNS: quem o escrever vê um erro." : "O certificado não serve para esse endereço: quem o escrever vê um aviso de perigo.", `Crie ${nome} no DNS, com certificado, e reencaminhe-o para ${final.hostname}.`);
   }
   attr("html", "lang") ? ponto(O, 5, "bem", "Idioma indicado", `A página diz que está em «${attr("html", "lang").slice(0, 12)}».`)
     : ponto(O, 5, "aviso", "O idioma não está indicado", "Os motores de busca e os leitores de ecrã têm de adivinhar.", 'Acrescente lang="pt-PT" à etiqueta <html>.');
@@ -541,7 +610,7 @@ async function avaliar(alvo: URL) {
     // deno-lint-ignore no-explicit-any
     const nomeDe = (e: any) => `${e?.textContent ?? ""} ${e?.getAttribute("aria-label") ?? ""} ${e?.getAttribute("title") ?? ""} ${e?.getAttribute("value") ?? ""}`.replace(/\s+/g, " ").trim();
     const clicaveis = todos("a[href],button,input[type=submit]").slice(0, 3_000);
-    const ACAO = /\b(marcar?|marque|agend\w+|reserv\w+|compr\w+|encomend\w+|pedir|peça|solicit\w+|orçamento|contact\w+|contat\w+|fal(ar|e)|ligu?e?r?|experiment\w+|começ\w+|inscrev\w+|aderir|subscrev\w+|assin\w+|adicionar|carrinho|simul\w+|diagnóstico|book|buy|shop|get|start|try|contact|sign up|order|request|quote|reservar?|pide|empezar)\b/i;
+    const ACAO = /\b(marcar?|marque|agend\w+|reserv\w+|compr\w+|encomend\w+|pedir|peça|solicit\w+|orçamento|contact\w+|contat\w+|fal(ar|e)|ligu?e?r?|experiment\w+|começ\w+|inscrev\w+|aderir|subscrev\w+|assin\w+|adicionar|carrinho|simul\w+|diagnóstico|book|buy|shop|get|start|try|contact|sign up|order|request|quote|reservar?|pide|empezar|add to (?:cart|bag|basket)|join|subscribe|see (?:the|our|all|plans|pricing)|view (?:the|our|all|plans|pricing)|explore|discover|learn more|download|schedule|apply|register|hire|call (?:us|now))\b/i;
     clicaveis.some((e) => ACAO.test(nomeDe(e))) ? ponto(D, 12, "bem", "Diz ao visitante o que fazer", "Há um botão ou link com uma ação clara.")
       : ponto(D, 12, "falha", "Não se percebe qual é o próximo passo", "Não encontrámos um botão com uma ação clara.", "Ponha um botão bem visível no topo, como «Marcar consulta» ou «Pedir orçamento».");
     const links = todos("a[href]").map((e) => e.getAttribute("href") ?? "");
@@ -563,6 +632,13 @@ async function avaliar(alvo: URL) {
       semMedida > imgs.length / 2 ? ponto(D, 3, "aviso", "A página pode saltar enquanto carrega", `${semMedida} de ${imgs.length} imagens não têm medidas no código.`, "Indique a largura e a altura de cada imagem.")
         : ponto(D, 3, "bem", "Imagens com espaço reservado", "A maioria tem as medidas no código, por isso a página salta menos.");
     }
+  }
+  // Só a página de erro vazia: uma montada por código, ou só com imagem, não dá para julgar daqui.
+  if (perdida && [404, 410].includes(perdida.estado)) {
+    let vazia = !perdida.texto.trim();
+    if (!vazia) try { vazia = textoVisivel(parseHTML(`<html><body>${perdida.texto}</body></html>`).document).length < 15 && !/<(script|img|svg|iframe)\b/i.test(perdida.texto); } catch { /* ilegível */ }
+    vazia ? ponto(D, 4, "aviso", "A página de erro está vazia", "Quem segue um link antigo ou se engana no endereço vê um ecrã em branco.", "Crie uma página 404 com o seu logótipo e um link para o início.")
+      : ponto(D, 4, "bem", "Tem página de erro", "Quem se engana no endereço vê uma explicação.");
   }
   const scripts = todos("script[src]").length;
   ponto(O, 6, scripts <= 20 ? "bem" : scripts <= 40 ? "aviso" : "falha", scripts <= 20 ? "Página leve em código" : "Muito código a carregar", `Pede ${scripts} ${scripts === 1 ? "ficheiro" : "ficheiros"} de código.`, "Retire plugins, píxeis e widgets que já não usa.");

@@ -289,3 +289,52 @@ export async function certificado(ip: string, nome: string): Promise<{ de: Date;
     return null;
   } catch { return null; } finally { clearTimeout(relogio); fechar(); }
 }
+
+// ---------- Ligações antigas (TLS 1.0 e 1.1) ----------
+// Cumprimenta o servidor como um browser de há 15 anos e vê só se ele aceita conversar. Desliga logo a seguir.
+export function cumprimentoAntigo(nome: string): Uint8Array {
+  const u16 = (n: number) => [n >> 8, n & 255];
+  const com = (l: number[]) => [...u16(l.length), ...l];
+  const ext = (tipo: number, l: number[]) => [...u16(tipo), ...com(l)];
+  const sni = [...new TextEncoder().encode(nome)];
+  const cifras = [0xc009, 0xc00a, 0xc013, 0xc014, 0x002f, 0x0035, 0x000a].flatMap(u16);
+  const extensoes = [...ext(0, com([0, ...com(sni)])), ...ext(10, com([0x0017, 0x0018].flatMap(u16))), ...ext(11, [1, 0]), ...ext(0xff01, [0])];
+  const corpo = [3, 2, ...crypto.getRandomValues(new Uint8Array(32)), 0, ...com(cifras), 1, 0, ...com(extensoes)]; // no máximo, TLS 1.1
+  const msg = [1, 0, ...u16(corpo.length), ...corpo];
+  return new Uint8Array([22, 3, 1, ...com(msg)]);
+}
+// true = aceita, false = recusa, null = não deu para saber.
+export function aceitaAntigo(b: Uint8Array): boolean | null {
+  if (b.length >= 7 && b[0] === 21) return false; // alerta: recusou
+  return b.length >= 11 && b[0] === 22 && b[5] === 2 && b[9] === 3 ? b[10] <= 2 : null;
+}
+export async function tlsAntigo(ip: string, nome: string): Promise<boolean | null> {
+  let con: Deno.Conn | undefined, tarde = false;
+  const fechar = () => { try { con?.close(); } catch { /* já fechada */ } };
+  const relogio = setTimeout(() => { tarde = true; fechar(); }, 4_000);
+  try {
+    con = await Deno.connect({ hostname: ip, port: 443 });
+    if (tarde) return null;
+    const ola = cumprimentoAntigo(nome);
+    for (let n = 0; n < ola.length;) n += await con.write(ola.subarray(n));
+    let b = new Uint8Array(0);
+    const pedaco = new Uint8Array(4_096);
+    while (b.length < 11) {
+      const n = await con.read(pedaco);
+      if (n === null) break;
+      const novo = new Uint8Array(b.length + n);
+      novo.set(b); novo.set(pedaco.subarray(0, n), b.length); b = novo;
+      if (aceitaAntigo(b) === false) break;
+    }
+    return aceitaAntigo(b);
+  } catch { return null; } finally { clearTimeout(relogio); fechar(); }
+}
+
+// ---------- Data de registo do domínio ----------
+// Registo público (RDAP). Há terminações que não o publicam, como .pt: aí devolve null.
+export async function registado(d: string): Promise<Date | null> {
+  const j = await lembrar<Solto>(`rd:${d}`, () => json(`https://rdap.org/domain/${encodeURIComponent(d)}`, 5_000));
+  const e = Array.isArray(j?.events) ? j.events.find((x: Solto) => x?.eventAction === "registration") : null;
+  const data = new Date(e?.eventDate ?? NaN);
+  return data.getTime() > 0 && data.getTime() <= Date.now() ? data : null;
+}
