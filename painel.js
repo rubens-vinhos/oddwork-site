@@ -297,6 +297,7 @@ function desenharTabela() {
     const cobrar = el("button", { type: "button", title: "Criar link de pagamento", "aria-label": `Cobrar ${p.negocio}` }, p.pais === "Brasil" ? "R$" : "€");
     cobrar.addEventListener("click", () => abrirGaveta(p, "cobrar"));
     acoes.append(cobrar);
+    if (!p.exemplo && modo === "real") acoes.append(botaoExcluir("Excluir o pedido de " + (p.negocio || p.nome), () => pedirExcluirPedido(p)));
 
     const negocio = el("td", {}, el("strong", {}, p.negocio || "—"));
     if (p.exemplo) negocio.firstChild.after(el("span", { class: "tag" }, "exemplo"));
@@ -476,6 +477,7 @@ document.querySelectorAll("[data-aba]").forEach((b) =>
     document.getElementById("vista-visitas").hidden = estadoUI.aba !== "visitas";
     document.getElementById("vista-pagamentos").hidden = estadoUI.aba !== "pagamentos";
     document.querySelector(".periodo").hidden = estadoUI.aba === "pagamentos";
+    document.querySelector(".dinheiro").hidden = estadoUI.aba === "visitas";
     desenhar();
   })
 );
@@ -540,9 +542,14 @@ function abrirGaveta(p, foco) {
     ol.replaceChildren(...itens);
   }
   desenharPagamentos(p);
+  const excluir = document.getElementById("gaveta-excluir");
+  excluir.hidden = p.exemplo || modo !== "real";
+  excluir.onclick = () => pedirExcluirPedido(p);
   gaveta.hidden = false; gavetaFundo.hidden = false;
   if (foco === "cobrar") {
     const caixa = document.getElementById("gaveta-pagamentos");
+    const dobra = caixa.querySelector(".cobrar");
+    if (dobra) dobra.open = true;
     caixa.scrollIntoView({ block: "start" });
     (document.getElementById("cob-tipo") || document.getElementById("gaveta-fechar")).focus();
   } else document.getElementById("gaveta-fechar").focus();
@@ -550,7 +557,7 @@ function abrirGaveta(p, foco) {
 function fecharGaveta() { gaveta.hidden = true; gavetaFundo.hidden = true; focoAntes?.focus?.(); }
 document.getElementById("gaveta-fechar").addEventListener("click", fecharGaveta);
 gavetaFundo.addEventListener("click", fecharGaveta);
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !gaveta.hidden) fecharGaveta(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !gaveta.hidden && !document.getElementById("excluir").open) fecharGaveta(); });
 
 // ---------- Pagamentos (Stripe) ----------
 // Preços do catálogo, em cêntimos. O preço normal no Brasil depende da proposta: indica-se o valor.
@@ -558,14 +565,13 @@ const PRECOS = {
   Portugal: { fundador: { implantacao: 45000, mensalidade: 10000 }, normal: { implantacao: 75000, mensalidade: 13000 } },
   Brasil: { fundador: { implantacao: 100000, mensalidade: 35000 }, normal: { implantacao: null, mensalidade: null } },
 };
-const NOME_TIPO_PAG = { "implantacao-1": "Implantação · 1.ª metade", "implantacao-2": "Implantação · 2.ª metade", mensalidade: "Mensalidade", renovacao: "Mensalidade (renovação)", outro: "Outro" };
+const NOME_TIPO_PAG = { "implantacao-1": "Implementação, 1.ª parte", "implantacao-2": "Implementação, 2.ª parte", mensalidade: "Mensalidade", renovacao: "Mensalidade (renovação)", outro: "Outro" };
 const NOME_ESTADO_PAG = { link_criado: "Link enviado", pendente: "A aguardar", pago: "Pago", falhou: "Falhou", expirado: "Expirou", reembolsado: "Reembolsado", disputa: "Em disputa", cancelado: "Cancelado" };
 const dinheiro = (cent, moeda) => (cent / 100).toLocaleString(moeda === "brl" ? "pt-BR" : "pt-PT", { style: "currency", currency: moeda.toUpperCase() });
 
 function listaPagamentos(p) {
-  const moeda = p.pais === "Brasil" ? "brl" : "eur";
   const lista = todosPagamentos().filter((x) => x.pedido_id === p.id);
-  const pago = lista.filter((x) => x.estado === "pago").reduce((a, x) => a + x.valor, 0);
+  const pagos = lista.filter((x) => x.estado === "pago");
   const ul = el("ul", { class: "pagamentos__lista" });
   if (!lista.length) ul.append(el("li", { class: "sem" }, "Ainda não há cobranças para este pedido."));
   lista.forEach((x) => {
@@ -576,7 +582,7 @@ function listaPagamentos(p) {
     if (!x.exemplo && modo === "real" && ESPERA.includes(x.estado) && x.stripe_sessao) li.append(botaoCancelar(x, p));
     ul.append(li);
   });
-  if (pago) ul.append(el("li", { class: "pagamentos__total" }, "Recebido: ", el("strong", {}, dinheiro(pago, moeda))));
+  if (pagos.length) ul.append(el("li", { class: "pagamentos__total" }, "Recebido: ", el("strong", {}, somar(pagos))));
   return ul;
 }
 
@@ -647,7 +653,8 @@ function desenharPagamentos(p) {
     }
   });
 
-  caixa.replaceChildren(ul, form, resultado);
+  // O formulário fica fechado até ser preciso, para a ficha mostrar primeiro o que já foi pago.
+  caixa.replaceChildren(ul, el("details", { class: "cobrar" }, el("summary", {}, "Criar link de pagamento"), form), resultado);
 }
 
 function botaoCopiar(texto, rotulo) {
@@ -886,19 +893,50 @@ function desenharHoje() {
 
 // ---------- Separador Pagamentos ----------
 const pagUI = { procurar: "", estado: "", mes: "", moeda: "" };
+const INATIVOS = ["expirado", "cancelado"];
 const chaveMes = (iso) => iso.slice(0, 7);
 function pagamentosFiltrados() {
   return todosPagamentos().filter((x) => {
     const p = pedidoDe(x);
     if (pagUI.procurar && !`${p.negocio} ${p.nome}`.toLowerCase().includes(pagUI.procurar)) return false;
-    if (pagUI.estado === "espera" ? !ESPERA.includes(x.estado) : pagUI.estado && x.estado !== pagUI.estado) return false;
+    if (!pagUI.estado && INATIVOS.includes(x.estado)) return false;
+    if (pagUI.estado === "espera" ? !ESPERA.includes(x.estado) : pagUI.estado && pagUI.estado !== "todos" && x.estado !== pagUI.estado) return false;
     if (pagUI.mes && chaveMes(quando(x)) !== pagUI.mes) return false;
     if (pagUI.moeda && x.moeda !== pagUI.moeda) return false;
     return true;
   });
 }
+// Uma linha por cliente: o que já pagou, o que está à espera e o que falta cobrar.
+function desenharClientes() {
+  const pags = todosPagamentos();
+  const lista = todosPedidos()
+    .map((p) => ({ p, pags: pags.filter((x) => x.pedido_id === p.id && !INATIVOS.includes(x.estado)) }))
+    .filter((c) => c.pags.length || c.p.estado === "cliente");
+  const ORDEM_PAG = ["disputa", "falhou", "pago", "pendente", "link_criado", "reembolsado"];
+  const celula = (c, rotulo, tipos) => {
+    const x = c.pags.filter((y) => tipos.includes(y.tipo)).sort((a, b) => tipos.length > 1 ? quando(b).localeCompare(quando(a)) : ORDEM_PAG.indexOf(a.estado) - ORDEM_PAG.indexOf(b.estado))[0];
+    return el("div", { class: "clientes__cel" }, el("small", {}, rotulo),
+      ...(x ? [el("b", {}, dinheiro(x.valor, x.moeda)), el("span", { class: "selo selo--" + x.estado }, NOME_ESTADO_PAG[x.estado] || x.estado)] : [el("span", { class: "clientes__falta" }, "Por cobrar")]));
+  };
+  document.getElementById("cli-vazio").hidden = lista.length > 0;
+  document.querySelector(".clientes__cab").hidden = !lista.length;
+  document.getElementById("cli-lista").replaceChildren(...lista.map((c) => {
+    const { p } = c;
+    const abrir = el("button", { type: "button", class: "clientes__nome", title: "Abrir a ficha" }, el("strong", {}, p.negocio || p.nome || "—"), el("small", {}, [p.nome !== p.negocio ? p.nome : "", p.pais].filter(Boolean).join(", ")));
+    if (p.exemplo) abrir.firstChild.append(el("span", { class: "tag" }, "exemplo"));
+    abrir.addEventListener("click", () => abrirGaveta(p));
+    const outros = c.pags.filter((x) => x.tipo === "outro" && x.estado === "pago");
+    const recebido = el("div", { class: "clientes__cel num" }, el("small", {}, "Recebido"), el("b", {}, somar(c.pags.filter((x) => x.estado === "pago"))));
+    if (outros.length) recebido.append(el("span", { class: "clientes__falta" }, "inclui " + somar(outros) + " de outros"));
+    const cobrar = el("button", { type: "button", class: "botao botao--fantasma botao--pequeno", "aria-label": "Cobrar " + (p.negocio || p.nome) }, "Cobrar");
+    cobrar.addEventListener("click", () => abrirGaveta(p, "cobrar"));
+    return el("li", {}, abrir, celula(c, "Implementação, 1.ª parte", ["implantacao-1"]), celula(c, "Implementação, 2.ª parte", ["implantacao-2"]), celula(c, "Mensalidade", ["mensalidade", "renovacao"]), recebido, cobrar);
+  }));
+}
 function desenharListaPagamentos() {
   document.getElementById("faixa-exemplo").hidden = !estadoUI.exemplo;
+  desenharDinheiro();
+  desenharClientes();
   // Meses disponíveis no filtro
   const selMes = document.getElementById("pag-mes");
   const meses = [...new Set(todosPagamentos().map((x) => chaveMes(quando(x))))].sort().reverse();
@@ -919,12 +957,13 @@ function desenharListaPagamentos() {
       if (p.whatsapp) acoes.append(el("a", { class: "acoes__texto", href: linkWhats(p, { tipo: "lembrete", x }), target: "_blank", rel: "noopener", title: "Lembrar pelo WhatsApp" }, "Lembrar"));
     }
     if (x.estado === "falhou" && p.whatsapp) acoes.append(el("a", { class: "acoes__texto", href: linkWhats(p, { tipo: "falhou", x }), target: "_blank", rel: "noopener" }, "Avisar"));
-    const negocio = el("td", {}, el("strong", {}, p.negocio || "—"), el("small", {}, p.nome || ""));
+    if (!x.exemplo && modo === "real") acoes.append(botaoExcluir("Excluir este pagamento", () => pedirExcluirPagamento(x)));
+    const negocio = el("td", {}, el("strong", {}, p.negocio || p.nome || "Sem pedido associado"), el("small", {}, p.nome && p.nome !== p.negocio ? p.nome : ""));
     if (x.exemplo) negocio.firstChild.after(el("span", { class: "tag" }, "exemplo"));
     const tr = el("tr", { tabIndex: 0, title: "Abrir a ficha do pedido" },
       el("td", { class: "data" }, fmtData(quando(x))),
       negocio,
-      el("td", {}, NOME_TIPO_PAG[x.tipo] || x.tipo),
+      el("td", {}, NOME_TIPO_PAG[x.tipo] || x.tipo, x.descricao && !x.stripe_sessao ? el("small", {}, x.descricao) : ""),
       el("td", { class: "num" }, dinheiro(x.valor, x.moeda)),
       el("td", {}, el("span", { class: "selo selo--" + x.estado }, NOME_ESTADO_PAG[x.estado] || x.estado)),
       el("td", {}, acoes));
@@ -967,6 +1006,82 @@ document.querySelectorAll("[data-ir-pag]").forEach((b) => b.addEventListener("cl
   document.getElementById("pag-mes").value = pagUI.mes;
   desenharListaPagamentos();
 }));
+
+// ---------- Excluir pedidos e pagamentos ----------
+const caixaExcluir = document.getElementById("excluir");
+let aoExcluir = null, nomeExigido = "";
+const LIXO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+function botaoExcluir(rotulo, fazer) {
+  const b = el("button", { type: "button", class: "acoes__excluir", title: rotulo, "aria-label": rotulo, innerHTML: LIXO });
+  b.addEventListener("click", fazer);
+  return b;
+}
+// Com dinheiro recebido, é preciso escrever o nome: evita apagar um cliente a sério por engano.
+function pedirExclusao(titulo, texto, nome, fazer) {
+  aoExcluir = fazer; nomeExigido = nome;
+  document.getElementById("excluir-titulo").textContent = titulo;
+  document.getElementById("excluir-texto").textContent = texto;
+  document.getElementById("excluir-campo").hidden = !nome;
+  document.getElementById("excluir-pede").textContent = nome ? `Para confirmar, escreve: ${nome}` : "";
+  document.getElementById("excluir-nome").value = "";
+  document.getElementById("excluir-erro").hidden = true;
+  validarExclusao();
+  caixaExcluir.showModal();
+  document.getElementById(nome ? "excluir-nome" : "excluir-nao").focus();
+}
+function validarExclusao() {
+  const igual = (t) => t.trim().toLowerCase();
+  document.getElementById("excluir-sim").disabled = !!nomeExigido && igual(document.getElementById("excluir-nome").value) !== igual(nomeExigido);
+}
+function pedirExcluirPedido(p) {
+  const pags = PAGAMENTOS_REAIS.filter((x) => x.pedido_id === p.id);
+  const pagos = pags.filter((x) => x.estado === "pago");
+  const nome = p.negocio || p.nome || "este pedido";
+  const partes = ["Os dados da pessoa desaparecem do painel."];
+  if (pagos.length) partes.push(`Já pagou ${somar(pagos)}: esse valor sai dos totais.`);
+  else if (pags.length) partes.push("Os links de pagamento deste pedido também são cancelados e apagados.");
+  partes.push("Não dá para desfazer.");
+  pedirExclusao(`Excluir o pedido de ${nome}?`, partes.join(" "), pagos.length ? nome : "", async () => {
+    await cancelarAbertos(pags);
+    await apagar("excluir_pedido", p.id);
+    fecharGaveta();
+  });
+}
+function pedirExcluirPagamento(x) {
+  const texto = x.estado === "pago" ? "O valor sai dos totais. Isto só apaga o registo no painel, não devolve o dinheiro ao cliente. Não dá para desfazer." : "Desaparece do painel e não dá para desfazer.";
+  pedirExclusao(`Excluir o pagamento de ${dinheiro(x.valor, x.moeda)}?`, texto, x.estado === "pago" ? (pedidoDe(x).negocio || "") : "", async () => {
+    await cancelarAbertos([x]);
+    await apagar("excluir_pagamento", x.id);
+  });
+}
+// Um link apagado do painel mas ainda aberto no Stripe continuaria a aceitar dinheiro: cancela-se primeiro.
+// Os links do Stripe duram 24 h, por isso os mais antigos já não aceitam pagamentos.
+async function cancelarAbertos(pags) {
+  const abertos = pags.filter((x) => x.stripe_sessao && (x.estado === "pendente" || (x.estado === "link_criado" && Date.now() - new Date(x.criado) < 25 * 36e5)));
+  for (const x of abertos) {
+    const { error } = await sb.functions.invoke("cobrar", { body: { cancelar: x.id } });
+    if (error) throw new Error("Não foi possível cancelar um link de pagamento que ainda está aberto. Nada foi apagado.");
+  }
+}
+async function apagar(funcao, id) {
+  const { error } = await sb.rpc(funcao, { p_id: id });
+  if (!error) return;
+  if (/mensalidade_ativa/.test(error.message)) throw new Error("Este cliente tem uma mensalidade ativa. Cancela-a primeiro no Stripe, senão continua a ser cobrado.");
+  if (!/nao_encontrado/.test(error.message)) throw new Error("Não foi possível excluir. Tenta outra vez.");
+}
+document.getElementById("excluir-nome").addEventListener("input", validarExclusao);
+document.getElementById("excluir-nao").addEventListener("click", () => caixaExcluir.close());
+document.getElementById("excluir-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const sim = document.getElementById("excluir-sim"), erro = document.getElementById("excluir-erro");
+  sim.disabled = true; sim.textContent = "A excluir…"; erro.hidden = true;
+  try {
+    await aoExcluir();
+    caixaExcluir.close();
+    await atualizarDados(true);
+  } catch (err) { erro.textContent = err.message; erro.hidden = false; }
+  finally { sim.textContent = "Excluir"; validarExclusao(); }
+});
 
 // ---------- Atualizar ----------
 async function atualizarDados(silencioso) {

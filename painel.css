@@ -263,3 +263,50 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .pagamentos__rotulo { display: grid; gap: .35rem; font-size: .8rem; color: var(--suave, #5b6478); }
 .pagamentos__mensagem { width: 100%; min-height: 9rem; padding: .7rem .8rem; border: 1px solid var(--linha); border-radius: .6rem; background: #fff; color: var(--tinta); font: 400 .9rem/1.45 "Plus Jakarta Sans", sans-serif; resize: vertical; }
 .pagamentos__mensagem:focus-visible { outline: 2px solid var(--laranja, #F26A21); outline-offset: 1px; }
+
+/* ---------- Pagamentos por cliente ---------- */
+.clientes { margin-bottom: 1rem; }
+.clientes__cab, .clientes li { display: grid; grid-template-columns: minmax(11rem, 1.6fr) repeat(2, minmax(10.5rem, 1fr)) minmax(7.5rem, .8fr) minmax(8rem, 1fr) auto; gap: 1rem; align-items: center; padding: .85rem 1.3rem; }
+.clientes__cab { padding-block: .6rem; background: #FAFBFC; border-bottom: 1px solid var(--linha); color: var(--suave); font-size: .78rem; font-weight: 600; }
+.clientes__cab span:last-child { width: 4.9rem; }
+.clientes li + li { border-top: 1px solid var(--linha); }
+.clientes .num { text-align: right; justify-items: end; }
+.clientes__nome { min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.clientes__nome strong { display: block; font-weight: 600; }
+.clientes__nome:hover strong { color: var(--laranja-escuro); }
+.clientes__nome small { color: var(--suave); font-size: .8rem; }
+.clientes__nome .tag { display: inline-block; margin-left: .35rem; padding: .05rem .4rem; border-radius: 4px; background: var(--laranja-claro); color: #8A3A0B; font-size: .68rem; }
+.clientes__cel { display: grid; justify-items: start; gap: .2rem; font-size: .88rem; }
+.clientes__cel > small { display: none; color: var(--suave); font-size: .76rem; }
+.clientes__cel b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.clientes__falta { color: var(--suave); font-size: .8rem; }
+.tabela--pag { min-width: 46rem; }
+.tabela--pag .acoes { justify-content: flex-end; }
+#vista-pagamentos .pag-totais { padding-top: .8rem; }
+@media (max-width: 900px) {
+  .clientes__cab { display: none; }
+  .clientes li { grid-template-columns: 1fr 1fr; gap: .9rem 1rem; align-items: start; }
+  .clientes__nome { grid-column: 1 / -1; }
+  .clientes__cel > small { display: block; }
+  .clientes .num { text-align: left; justify-items: start; }
+  .clientes li > .botao { grid-column: 1 / -1; }
+}
+
+/* ---------- Cobrar (dobrado) e excluir ---------- */
+.cobrar summary { padding: .7rem .9rem; border: 1px solid var(--linha); border-radius: .8rem; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.cobrar summary:hover { border-color: var(--laranja); }
+.cobrar[open] summary { margin-bottom: .6rem; }
+.acoes .acoes__excluir:hover { border-color: var(--vermelho); color: var(--vermelho); }
+.botao--perigo { background: var(--vermelho); } .botao--perigo:hover { background: #A62522; }
+.botao--perigo:disabled { opacity: .45; cursor: not-allowed; }
+.botao--perigo-leve { width: 100%; margin-top: 2rem; background: transparent; color: var(--vermelho); border: 1px solid var(--linha); }
+.botao--perigo-leve:hover { background: #FDECEC; border-color: var(--vermelho); }
+.excluir { width: min(27rem, calc(100% - 2rem)); padding: 1.5rem; border: 0; border-radius: 1rem; color: var(--tinta); box-shadow: 0 30px 80px -20px rgba(19,26,43,.5); }
+.excluir::backdrop { background: rgba(19,26,43,.45); }
+.excluir form { display: grid; gap: .9rem; }
+.excluir h2 { font: 600 1.2rem/1.3 var(--titulos); letter-spacing: -.012em; }
+.excluir p { color: var(--suave); } .excluir .pagamentos__erro { color: var(--vermelho); }
+.excluir label { display: grid; gap: .35rem; font-size: .85rem; font-weight: 600; }
+.excluir input { min-height: 2.7rem; padding: 0 .8rem; border: 1px solid #CDD2DC; border-radius: .6rem; font: 400 1rem "Plus Jakarta Sans", sans-serif; }
+.excluir__acoes { display: flex; justify-content: flex-end; gap: .6rem; }
+.excluir .botao--fantasma { border-color: var(--linha); color: var(--tinta); }

@@ -12,7 +12,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/assets/simbolo-icone.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="painel.css">
+  <link rel="stylesheet" href="painel.css?v=3">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -92,13 +92,14 @@
 
       <p class="faixa" id="faixa-exemplo" hidden>Estás a ver dados de exemplo, inventados para testar o painel. Não são clientes reais.</p>
 
-      <div id="vista-pedidos" role="tabpanel" aria-labelledby="aba-pedidos">
       <section class="dinheiro" aria-label="Dinheiro">
         <button type="button" class="dinheiro__item" data-ir-pag="pago-mes"><span>Recebido este mês</span><strong data-din="mes">0 €</strong><small data-din-nota="mes"></small></button>
         <button type="button" class="dinheiro__item" data-ir-pag="mensal"><span>Entra por mês</span><strong data-din="mensal">0 €</strong><small data-din-nota="mensal">Mensalidades ativas</small></button>
         <button type="button" class="dinheiro__item dinheiro__item--espera" data-ir-pag="espera"><span>À espera de pagamento</span><strong data-din="espera">0 €</strong><small data-din-nota="espera"></small></button>
         <button type="button" class="dinheiro__item" data-ir-pag="tudo"><span>Recebido desde o início</span><strong data-din="total">0 €</strong><small data-din-nota="total"></small></button>
       </section>
+
+      <div id="vista-pedidos" role="tabpanel" aria-labelledby="aba-pedidos">
 
       <section class="cartao hoje" aria-labelledby="hoje-titulo">
         <div class="hoje__topo"><h2 id="hoje-titulo">Fazer hoje</h2><span class="hoje__conta" id="hoje-conta">0</span></div>
@@ -157,12 +158,19 @@
       </div>
 
       <div id="vista-pagamentos" role="tabpanel" aria-labelledby="aba-pagamentos" hidden>
+        <section class="cartao cartao--tabela clientes" aria-labelledby="cli-titulo">
+          <div class="tabela__topo"><h2 id="cli-titulo">Por cliente</h2></div>
+          <div class="clientes__cab" aria-hidden="true"><span>Cliente</span><span>Implementação, 1.ª parte</span><span>Implementação, 2.ª parte</span><span>Mensalidade</span><span class="num">Recebido</span><span></span></div>
+          <ul id="cli-lista"></ul>
+          <p class="vazio" id="cli-vazio" hidden>Ainda não há clientes com pagamentos. Cria o primeiro link na ficha de um pedido.</p>
+        </section>
+
         <section class="cartao cartao--tabela" aria-labelledby="pag-titulo">
           <div class="tabela__topo">
-            <h2 id="pag-titulo">Todos os pagamentos</h2>
+            <h2 id="pag-titulo">Histórico</h2>
             <div class="filtros">
               <input type="search" id="pag-procurar" placeholder="Procurar negócio" aria-label="Procurar pagamento">
-              <select id="pag-estado" aria-label="Filtrar por estado"><option value="">Todos os estados</option></select>
+              <select id="pag-estado" aria-label="Filtrar por estado"><option value="">Sem expirados</option><option value="todos">Todos os estados</option></select>
               <select id="pag-mes" aria-label="Filtrar por mês"><option value="">Todos os meses</option></select>
               <select id="pag-moeda" aria-label="Filtrar por moeda"><option value="">€ e R$</option><option value="eur">Só €</option><option value="brl">Só R$</option></select>
               <button type="button" class="botao botao--fantasma" id="pag-exportar">Exportar para o contabilista</button>
@@ -170,7 +178,7 @@
           </div>
           <p class="pag-totais" id="pag-totais"></p>
           <div class="tabela__rolo">
-            <table>
+            <table class="tabela--pag">
               <thead><tr><th>Data</th><th>Negócio</th><th>O quê</th><th class="num">Valor</th><th>Estado</th><th><span class="vh">Ações</span></th></tr></thead>
               <tbody id="pag-linhas"></tbody>
             </table>
@@ -262,10 +270,25 @@
     <div class="pagamentos" id="gaveta-pagamentos"></div>
     <h3>Percurso no site</h3>
     <ol class="linha-tempo" id="gaveta-percurso"></ol>
+    <button type="button" class="botao botao--perigo-leve" id="gaveta-excluir">Excluir pedido</button>
   </aside>
+
+  <!-- Confirmar antes de excluir -->
+  <dialog class="excluir" id="excluir" aria-labelledby="excluir-titulo">
+    <form method="dialog" id="excluir-form">
+      <h2 id="excluir-titulo"></h2>
+      <p id="excluir-texto"></p>
+      <label id="excluir-campo" hidden><span id="excluir-pede"></span><input type="text" id="excluir-nome" autocomplete="off"></label>
+      <p class="pagamentos__erro" id="excluir-erro" role="alert" hidden></p>
+      <div class="excluir__acoes">
+        <button type="button" class="botao botao--fantasma" id="excluir-nao">Cancelar</button>
+        <button type="submit" class="botao botao--perigo" id="excluir-sim">Excluir</button>
+      </div>
+    </form>
+  </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
   <script src="config.js"></script>
-  <script src="painel.js?v=2"></script>
+  <script src="painel.js?v=3"></script>
 </body>
 </html>
