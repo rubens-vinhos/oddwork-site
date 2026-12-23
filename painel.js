@@ -1042,7 +1042,7 @@ function pedirExcluirPedido(p) {
   else if (pags.length) partes.push("Os links de pagamento deste pedido também são cancelados e apagados.");
   partes.push("Não dá para desfazer.");
   pedirExclusao(`Excluir o pedido de ${nome}?`, partes.join(" "), pagos.length ? nome : "", async () => {
-    await cancelarAbertos(pags);
+    await cancelarAbertos("pedido_id", p.id, pagos);
     await apagar("excluir_pedido", p.id);
     fecharGaveta();
   });
@@ -1050,13 +1050,19 @@ function pedirExcluirPedido(p) {
 function pedirExcluirPagamento(x) {
   const texto = x.estado === "pago" ? "O valor sai dos totais. Isto só apaga o registo no painel, não devolve o dinheiro ao cliente. Não dá para desfazer." : "Desaparece do painel e não dá para desfazer.";
   pedirExclusao(`Excluir o pagamento de ${dinheiro(x.valor, x.moeda)}?`, texto, x.estado === "pago" ? (pedidoDe(x).negocio || "") : "", async () => {
-    await cancelarAbertos([x]);
+    await cancelarAbertos("id", x.id, x.estado === "pago" ? [x] : []);
     await apagar("excluir_pagamento", x.id);
   });
 }
 // Um link apagado do painel mas ainda aberto no Stripe continuaria a aceitar dinheiro: cancela-se primeiro.
 // Os links do Stripe duram 24 h, por isso os mais antigos já não aceitam pagamentos.
-async function cancelarAbertos(pags) {
+// Lê os pagamentos na hora: a página pode estar desatualizada (link criado ou pago entretanto).
+async function cancelarAbertos(coluna, id, pagosVistos) {
+  const { data: pags, error: erroLer } = await sb.from("pagamentos").select("id, estado, stripe_sessao, criado").eq(coluna, id);
+  if (erroLer) throw new Error("Não foi possível confirmar os pagamentos. Nada foi apagado.");
+  if (pags.some((x) => x.estado === "pago" && !pagosVistos.some((y) => y.id === x.id))) {
+    throw new Error("Entretanto entrou um pagamento. Fecha, carrega em Atualizar e confirma outra vez.");
+  }
   const abertos = pags.filter((x) => x.stripe_sessao && (x.estado === "pendente" || (x.estado === "link_criado" && Date.now() - new Date(x.criado) < 25 * 36e5)));
   for (const x of abertos) {
     const { error } = await sb.functions.invoke("cobrar", { body: { cancelar: x.id } });
@@ -1064,8 +1070,15 @@ async function cancelarAbertos(pags) {
   }
 }
 async function apagar(funcao, id) {
-  const { error } = await sb.rpc(funcao, { p_id: id });
-  if (!error) return;
+  let error;
+  // Depois de cancelar um link, o aviso do Stripe demora uns segundos a chegar à base.
+  for (let i = 0; i < 10; i++) {
+    ({ error } = await sb.rpc(funcao, { p_id: id }));
+    if (!error) return;
+    if (!/link_aberto/.test(error.message)) break;
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  if (/link_aberto/.test(error.message)) throw new Error("Ainda há um link de pagamento aberto. Espera um minuto e tenta outra vez.");
   if (/mensalidade_ativa/.test(error.message)) throw new Error("Este cliente tem uma mensalidade ativa. Cancela-a primeiro no Stripe, senão continua a ser cobrado.");
   if (!/nao_encontrado/.test(error.message)) throw new Error("Não foi possível excluir. Tenta outra vez.");
 }
