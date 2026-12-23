@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta charset="utf-8">
   <!-- segurança: gerado por scripts/seguranca.py; voltar a correr se mudar um script desta página -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rW2NL7bPYfnY6+QB/Qwk+Z7bi1FZFqn3b/3SborIO9s=' 'sha256-6k70F59t00pP3UidPthrvsb3PeixpPLmBrvoOg/UnGg=' 'sha256-jULqHPSSto/nkcTDJEN3HVsNW6cs0USnoccMV9D4TkQ=' 'sha256-xJEMc02fnN0hpustJyTzyVBM+/3FVih6mKtNqoRRnYo=' 'sha256-RhuB7r6XiekpCmv+g5a/fsw+Gy0iFy96BxNou1R6Lss=' 'sha256-Mh3pBH9Os6JcYw0ynanvz7N8S+wzCtyjYm5AvUp+OsQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; media-src 'self'; manifest-src 'self'; frame-src https://www.google.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com; form-action 'self'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rW2NL7bPYfnY6+QB/Qwk+Z7bi1FZFqn3b/3SborIO9s=' 'sha256-6k70F59t00pP3UidPthrvsb3PeixpPLmBrvoOg/UnGg=' 'sha256-jULqHPSSto/nkcTDJEN3HVsNW6cs0USnoccMV9D4TkQ=' 'sha256-RhuB7r6XiekpCmv+g5a/fsw+Gy0iFy96BxNou1R6Lss=' 'sha256-Mh3pBH9Os6JcYw0ynanvz7N8S+wzCtyjYm5AvUp+OsQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; media-src 'self'; manifest-src 'self'; frame-src https://www.google.com; connect-src 'self' https://api.open-meteo.com https://marine-api.open-meteo.com; form-action 'self'; base-uri 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canoa havaiana em Itajaí — Motirõ Clube de Canoa</title>
@@ -286,20 +286,6 @@ footer img{height:32px} footer a{color:#fff}
 }
 @media (max-width:540px){ .planos,.lista{grid-template-columns:1fr} .plano{min-height:0} .final .botoes{flex-direction:column;align-items:stretch} }
 
-/* painel de teste (maquete) */
-.teste{position:fixed;z-index:50;right:20px;bottom:20px;font-family:Figtree,sans-serif;color:#fff}
-.teste__abre{border:0;border-radius:999px;padding:12px 18px;background:var(--roxo);color:#fff;font:600 14px Figtree;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
-.teste__caixa{display:none;width:300px;padding:16px 18px 18px;border-radius:18px;background:rgba(20,17,28,.88);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.teste.aberto .teste__caixa{display:block} .teste.aberto .teste__abre{display:none}
-.teste__topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-.teste__topo button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1}
-.teste label{display:block;font-size:13px;color:rgba(255,255,255,.8);margin-top:10px}
-.teste output{float:right;font-weight:600;color:#fff}
-.teste input[type=range]{width:100%;margin-top:6px;accent-color:#FF9000}
-.teste__check{display:flex!important;align-items:center;gap:8px}
-.teste__check input{accent-color:#FF9416;width:16px;height:16px}
-.teste__real{margin-top:14px;width:100%;border:1px solid rgba(255,255,255,.3);background:none;color:#fff;border-radius:999px;padding:10px;font:600 13px Figtree;cursor:pointer}
-@media (max-width:900px){ .teste{left:12px;right:12px;top:22px;bottom:auto} .teste__abre{float:right;padding:9px 14px;font-size:13px} .teste__caixa{width:auto} }
 /* versão limpa: só o mar e o logo */
 body.limpo{background:var(--fundo)}
 body.limpo .hero::after{background:linear-gradient(180deg,rgba(10,8,20,.28) 0%,rgba(10,8,20,0) 45%)}
@@ -324,7 +310,6 @@ html{scroll-behavior:smooth}
 }
 }
 .cab h2,.capitao h2,#antes h2{color:var(--roxo)}
-.teste__caixa{background:rgba(42,11,66,.92)!important}
 
 /* ---------- NOVAS SECÇÕES ---------- */
 /* vídeo + números reais */
@@ -999,36 +984,6 @@ html{scroll-behavior:smooth}
 })();
 </script>
 <script src="oceano.js?v=20261127a"></script>
-<!-- Painel de teste (só na maquete; no site real o céu segue o tempo de Itajaí sozinho) -->
-<div class="teste" data-teste>
-  <button class="teste__abre" type="button" data-teste-abre>Testar tempo</button>
-  <div class="teste__caixa">
-    <div class="teste__topo"><b>Testar tempo</b><button type="button" data-teste-fecha aria-label="Fechar">×</button></div>
-    <label>Chuva <output data-o="chuva"></output><input type="range" min="0" max="1" step="0.01" data-c="chuva"></label>
-    <label>Mar agitado <output data-o="mar"></output><input type="range" min="0" max="1" step="0.01" data-c="mar"></label>
-    <button class="teste__real" type="button" data-teste-real>Voltar ao tempo real</button>
-  </div>
-</div>
-<script>
-(() => {
-  const raiz = document.querySelector("[data-teste]");
-  const c = (n) => raiz.querySelector(`[data-c="${n}"]`), o = (n) => raiz.querySelector(`[data-o="${n}"]`);
-  const pct = (v) => `${Math.round(v*100)}%`;
-  function mostra(){
-    const api = window.ceuTeste; if (!api) return;
-    const v = api.valores();
-    for (const k of ["chuva","mar"]) { c(k).value = v[k]; o(k).textContent = pct(v[k]); }
-  }
-  for (const k of ["chuva","mar"]) c(k).addEventListener("input", (e) => {
-    const v = window.ceuTeste.definir(k, +e.target.value);
-    for (const j of ["chuva","mar"]) { c(j).value = v[j]; o(j).textContent = pct(v[j]); }
-  });
-  raiz.querySelector("[data-teste-real]").addEventListener("click", () => { window.ceuTeste.real(); setTimeout(mostra, 1500); });
-  raiz.querySelector("[data-teste-abre]").addEventListener("click", () => { raiz.classList.add("aberto"); mostra(); });
-  raiz.querySelector("[data-teste-fecha]").addEventListener("click", () => raiz.classList.remove("aberto"));
-  setTimeout(mostra, 1500);
-})();
-</script>
 
 <script>
 // vídeo do celular: só carrega e toca quando aparece no ecrã
